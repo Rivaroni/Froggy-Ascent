@@ -156,7 +156,7 @@ PlayerSettings:
   androidSupportedAspectRatio: 1
   androidMaxAspectRatio: 2.1
   applicationIdentifier:
-    iPhone: com.DefaultCompany.Froggy-Ascent
+    iPhone: com.Rivaroni.Froggy-Ascent
   buildNumber:
     Standalone: 0
     VisionOS: 0
@@ -853,7 +853,7 @@ PlayerSettings:
   hmiLogStartupTiming: 0
   hmiCpuConfiguration: 
   apiCompatibilityLevel: 6
-  activeInputHandler: 0
+  activeInputHandler: 2
   windowsGamepadBackendHint: 0
   cloudProjectId: 5f1af69a-e43e-4895-8fac-c6ce2db7b8fb
   framebufferDepthMemorylessMode: 0
