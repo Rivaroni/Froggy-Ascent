@@ -28,7 +28,10 @@ public class PlayerController : MonoBehaviour
     public Vector2 groundCheckBoxSize = new Vector2(1f, 0.1f);
     public Vector2 groundCheckBoxOffset = new Vector2(0f, -0.5f);
     public float groundDetectionRadius = 0.5f;
-
+    
+    public float minBounce = 0.1f;
+    public float maxBounce = 1.0f;
+    
     private Rigidbody2D rb;
     private Collider2D playerCollider;
     private bool isGrounded;
@@ -39,7 +42,7 @@ public class PlayerController : MonoBehaviour
     private float jumpForce;
     private float storedHorizontalInput;
     private Vector2 currentVelocity = Vector2.zero;
-
+    
     void Start()
     {
         rb = GetComponent<Rigidbody2D>();
@@ -60,7 +63,7 @@ public class PlayerController : MonoBehaviour
             }
         }
     }
-
+    
     void Update()
     {
         CheckGrounded();
@@ -68,7 +71,7 @@ public class PlayerController : MonoBehaviour
         HandleJump();
         HandleMovement();
     }
-
+    
     void CheckGrounded()
     {
         bool wasGrounded = isGrounded;
@@ -81,6 +84,8 @@ public class PlayerController : MonoBehaviour
             isJumping = false;
             if (normalMat != null)
                 playerCollider.sharedMaterial = normalMat;
+            if (bounceMat != null)
+                bounceMat.bounciness = minBounce;
         }
         if (rb != null && rb.velocity.y < 0)
         {
@@ -89,7 +94,7 @@ public class PlayerController : MonoBehaviour
                 playerCollider.sharedMaterial = normalMat;
         }
     }
-
+    
     void HandleMovement()
     {
         if (jumpForce == 0f && isGrounded && !isChargingJump)
@@ -99,7 +104,7 @@ public class PlayerController : MonoBehaviour
             rb.velocity = Vector2.SmoothDamp(rb.velocity, targetVelocity, ref currentVelocity, movementSmoothing);
         }
     }
-
+    
     void HandleJump()
     {
         if (Input.GetButtonDown("Jump") && isGrounded)
@@ -111,25 +116,35 @@ public class PlayerController : MonoBehaviour
         if (Input.GetButton("Jump") && isGrounded && isChargingJump)
         {
             jumpForce += jumpChargeRate;
-            storedHorizontalInput = Input.GetAxisRaw("Horizontal");
+            // Update stored horizontal input only if the current input is nonzero.
+            float currentInput = Input.GetAxisRaw("Horizontal");
+            if (!Mathf.Approximately(currentInput, 0f))
+                storedHorizontalInput = currentInput;
             if (rb != null)
                 rb.velocity = new Vector2(0f, rb.velocity.y);
             if (bounceMat != null)
+            {
+                float r = Mathf.Clamp01((jumpForce - minJumpForce) / (maxJumpForce - minJumpForce));
+                bounceMat.bounciness = Mathf.Lerp(minBounce, maxBounce, r);
                 playerCollider.sharedMaterial = bounceMat;
+            }
             jumpForce = Mathf.Clamp(jumpForce, minJumpForce, maxJumpForce);
         }
         if ((Input.GetButtonUp("Jump") || jumpForce >= maxJumpForce) && isChargingJump)
         {
             isJumping = true;
-            float verticalVelocity = jumpForce * verticalJumpMultiplier;
-            float horizontalVelocity = storedHorizontalInput * baseHorizontalVelocity * horizontalJumpMultiplier;
+            float r = Mathf.Clamp01((jumpForce - minJumpForce) / (maxJumpForce - minJumpForce));
+            float verticalVelocity = Mathf.Lerp(minJumpForce * verticalJumpMultiplier, maxJumpForce * verticalJumpMultiplier, r);
+            float horizontalVelocity = storedHorizontalInput * ((r < 0.5f) 
+                ? Mathf.Lerp(0, baseHorizontalVelocity * horizontalJumpMultiplier, r / 0.5f) 
+                : baseHorizontalVelocity * horizontalJumpMultiplier);
             if (rb != null)
                 rb.velocity = new Vector2(horizontalVelocity, verticalVelocity);
             jumpForce = 0f;
             isChargingJump = false;
         }
     }
-
+    
     void FlipSprite()
     {
         if (horizontalInput * direction < 0)
@@ -138,7 +153,7 @@ public class PlayerController : MonoBehaviour
             direction *= -1;
         }
     }
-
+    
     void OnCollisionEnter2D(Collision2D collision)
     {
         if (!isGrounded && isJumping)
@@ -147,7 +162,7 @@ public class PlayerController : MonoBehaviour
                 playerCollider.sharedMaterial = bounceMat;
         }
     }
-
+    
     void OnDrawGizmos()
     {
         if (groundCheckPoint != null)
