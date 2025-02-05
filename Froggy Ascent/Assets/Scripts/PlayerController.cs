@@ -1,146 +1,198 @@
 using UnityEngine;
 
-[RequireComponent(typeof(Rigidbody2D))]
+[ExecuteAlways]
 public class PlayerController : MonoBehaviour
 {
-    [Header("Movement Settings")]
-    [Tooltip("Horizontal movement speed when on the ground.")]
-    [SerializeField] private float walkSpeed = 2f;
-
-    [Header("Jump Settings")]
-    [Tooltip("Minimum jump force (vertical) when lightly tapping jump.")]
-    [SerializeField] private float minJumpForce = 5f;
-    [Tooltip("Maximum jump force (vertical) when fully charged.")]
-    [SerializeField] private float maxJumpForce = 15f;
-    [Tooltip("How quickly the jump force charges per second of holding jump.")]
-    [SerializeField] private float jumpChargeRate = 10f;
-
-    [Tooltip("Extra horizontal speed applied during the jump.")]
-    [SerializeField] private float jumpHorizontalSpeed = 2f;
-
-    [Header("Ground Check")]
-    [Tooltip("Reference to a point (e.g., an empty GameObject) at the player's feet.")]
-    [SerializeField] private Transform groundCheck;
-    [Tooltip("Radius for checking if player is on the ground.")]
-    [SerializeField] private float groundCheckRadius = 0.1f;
-    [Tooltip("Layer(s) considered as ground.")]
-    [SerializeField] private LayerMask groundLayer;
+    public float speed = 5f;
+    public float maxJumpForce = 20f;
+    public float minJumpForce = 5f;
+    public float jumpChargeRate = 0.5f;
+    public float bounceForce = 10f;
+    public float maxHorizontalForce = 12f;
+    public float verticalJumpMultiplier = 0.8f;
+    public int arcPoints = 30;
+    public bool alwaysShowArcPreview = false;
+    [Range(0f, 1f)]
+    public float previewChargeRatio = 0.0f;
+    public float horizontalJumpMultiplier = 1f;
+    public float baseHorizontalVelocity = 10f;
+    public Color arcStartColor = Color.yellow;
+    public Color arcEndColor = Color.red;
+    public float rayLength = 0.1f;
+    public LayerMask groundLayer;
+    public Transform groundCheckPoint;
+    public PhysicsMaterial2D bounceMat;
+    public PhysicsMaterial2D normalMat;
+    public float movementSmoothing = 0.05f;
+    
+    public Vector2 groundCheckBoxSize = new Vector2(1f, 0.1f);
+    public Vector2 groundCheckBoxOffset = new Vector2(0f, -0.5f);
+    public float groundDetectionRadius = 0.5f;
 
     private Rigidbody2D rb;
+    private Collider2D playerCollider;
     private bool isGrounded;
-    private float currentJumpForce; // How much vertical force we’ve charged
-    private bool isChargingJump;
-    private float moveInput;        // -1, 0, or 1 depending on A/D input
+    private int direction = 1;
+    private float horizontalInput;
+    private bool isJumping = false;
+    private bool isChargingJump = false;
+    private float jumpForce;
+    private float storedHorizontalInput;
+    private Vector2 currentVelocity = Vector2.zero;
 
-    private void Awake()
+    void Start()
     {
         rb = GetComponent<Rigidbody2D>();
+        playerCollider = GetComponent<Collider2D>();
+        if (normalMat != null)
+            playerCollider.sharedMaterial = normalMat;
+        if (rb != null)
+            rb.constraints = RigidbodyConstraints2D.FreezeRotation;
+        if (groundCheckPoint == null)
+        {
+            groundCheckPoint = transform.Find("GroundCheck");
+            if (groundCheckPoint == null)
+            {
+                GameObject check = new GameObject("GroundCheck");
+                check.transform.parent = transform;
+                check.transform.localPosition = groundCheckBoxOffset;
+                groundCheckPoint = check.transform;
+            }
+        }
     }
 
-    private void Update()
+    void Update()
     {
-        // 1. Check if we are on the ground
-        isGrounded = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, groundLayer);
+        CheckGrounded();
+        FlipSprite();
+        HandleJump();
+        HandleMovement();
+    }
 
-        // 2. Handle horizontal movement (only while grounded, Jump King style)
-        moveInput = 0f;
-        if (isGrounded)
+    void CheckGrounded()
+    {
+        bool wasGrounded = isGrounded;
+        Vector2 boxCenter = (Vector2)transform.position + groundCheckBoxOffset;
+        Collider2D hit = Physics2D.OverlapBox(boxCenter, groundCheckBoxSize, 0f, groundLayer);
+        isGrounded = (hit != null);
+        if (isGrounded && !wasGrounded)
         {
-            if (Input.GetKey(KeyCode.A))
-                moveInput = -1f;
-            else if (Input.GetKey(KeyCode.D))
-                moveInput = 1f;
+            rb.velocity = new Vector2(0f, rb.velocity.y);
+            isJumping = false;
+            if (normalMat != null)
+                playerCollider.sharedMaterial = normalMat;
         }
-
-        // Apply horizontal velocity if grounded; preserve vertical velocity
-        rb.velocity = new Vector2(moveInput * walkSpeed, rb.velocity.y);
-
-        // 3. Handle jump charging
-        if (isGrounded)
+        if (rb != null && rb.velocity.y < 0)
         {
-            if (Input.GetKeyDown(KeyCode.Space))
-            {
-                // Start charging the jump
-                isChargingJump = true;
-                currentJumpForce = minJumpForce;
-            }
-            else if (Input.GetKey(KeyCode.Space) && isChargingJump)
-            {
-                // Increase jump force while holding the button
-                currentJumpForce += jumpChargeRate * Time.deltaTime;
-                currentJumpForce = Mathf.Clamp(currentJumpForce, minJumpForce, maxJumpForce);
-            }
-            else if (Input.GetKeyUp(KeyCode.Space) && isChargingJump)
-            {
-                // Perform the jump when space is released
-
-                // Horizontal velocity for the jump (keeps the same direction you had while on ground)
-                float jumpHorizontal = moveInput * jumpHorizontalSpeed;
-
-                // Set the new velocity combining horizontal + vertical jump
-                rb.velocity = new Vector2(jumpHorizontal, currentJumpForce);
-
-                isChargingJump = false;
-            }
+            Collider2D hitCircle = Physics2D.OverlapCircle(groundCheckPoint.position, groundDetectionRadius, groundLayer);
+            if (hitCircle != null && normalMat != null)
+                playerCollider.sharedMaterial = normalMat;
         }
-        else
+    }
+
+    void HandleMovement()
+    {
+        if (jumpForce == 0f && isGrounded && !isChargingJump)
         {
-            // If we're not on the ground, stop charging so it doesn't carry over.
+            horizontalInput = Input.GetAxisRaw("Horizontal");
+            Vector2 targetVelocity = new Vector2(horizontalInput * speed, rb.velocity.y);
+            rb.velocity = Vector2.SmoothDamp(rb.velocity, targetVelocity, ref currentVelocity, movementSmoothing);
+        }
+    }
+
+    void HandleJump()
+    {
+        if (Input.GetButtonDown("Jump") && isGrounded)
+        {
+            isChargingJump = true;
+            jumpForce = minJumpForce;
+            storedHorizontalInput = Input.GetAxisRaw("Horizontal");
+        }
+        if (Input.GetButton("Jump") && isGrounded && isChargingJump)
+        {
+            jumpForce += jumpChargeRate;
+            storedHorizontalInput = Input.GetAxisRaw("Horizontal");
+            if (rb != null)
+                rb.velocity = new Vector2(0f, rb.velocity.y);
+            if (bounceMat != null)
+                playerCollider.sharedMaterial = bounceMat;
+            jumpForce = Mathf.Clamp(jumpForce, minJumpForce, maxJumpForce);
+        }
+        if ((Input.GetButtonUp("Jump") || jumpForce >= maxJumpForce) && isChargingJump)
+        {
+            isJumping = true;
+            float verticalVelocity = jumpForce * verticalJumpMultiplier;
+            float horizontalVelocity = storedHorizontalInput * baseHorizontalVelocity * horizontalJumpMultiplier;
+            if (rb != null)
+                rb.velocity = new Vector2(horizontalVelocity, verticalVelocity);
+            jumpForce = 0f;
             isChargingJump = false;
         }
     }
 
-    /// <summary>
-    /// Draws the ground check sphere in the Scene View and, if charging, a predicted jump arc.
-    /// </summary>
-    private void OnDrawGizmos()
+    void FlipSprite()
     {
-        if (groundCheck != null)
+        if (horizontalInput * direction < 0)
         {
-            // Draw ground-check sphere
-            Gizmos.color = Color.green;
-            Gizmos.DrawWireSphere(groundCheck.position, groundCheckRadius);
+            transform.localScale = new Vector3(-transform.localScale.x, transform.localScale.y, transform.localScale.z);
+            direction *= -1;
         }
+    }
 
-        // If we're not playing or not charging, no arc to draw
-        if (!Application.isPlaying || !isChargingJump) return;
-
-        // We'll calculate a predictive arc for the jump if we released *now*.
-        // 1. Starting position
-        Vector2 startPos = transform.position;
-
-        // 2. We assume that if we pressed jump right this moment:
-        //    - Horizontal velocity = moveInput * jumpHorizontalSpeed
-        //    - Vertical velocity   = currentJumpForce
-        float initialVelX = moveInput * jumpHorizontalSpeed;
-        float initialVelY = currentJumpForce;
-
-        // 3. Gravity (downward). Since we’re using 2D physics, we can use:
-        float gravity = Physics2D.gravity.y * rb.gravityScale;
-
-        // 4. We'll discretely plot points for the arc (e.g., 20 segments)
-        int segments = 20;
-        float timeStep = 0.1f; // adjust for more/less detail
-        Vector2 previousPoint = startPos;
-
-        // 5. Draw line segments in the Scene View
-        Gizmos.color = Color.red;
-        for (int i = 1; i <= segments; i++)
+    void OnCollisionEnter2D(Collision2D collision)
+    {
+        if (!isGrounded && isJumping)
         {
-            float t = i * timeStep;
+            if (bounceMat != null)
+                playerCollider.sharedMaterial = bounceMat;
+        }
+    }
 
-            // x(t) = x0 + vx * t
-            float xPos = startPos.x + initialVelX * t;
-
-            // y(t) = y0 + vy * t + 0.5 * g * t^2
-            // Note that gravity is negative, so we add (0.5f * gravity * t^2) which is actually subtracting
-            float yPos = startPos.y + (initialVelY * t) + (0.5f * gravity * t * t);
-
-            Vector2 currentPoint = new Vector2(xPos, yPos);
-
-            // Draw a line from the previous point to the current point
-            Gizmos.DrawLine(previousPoint, currentPoint);
-            previousPoint = currentPoint;
+    void OnDrawGizmos()
+    {
+        if (groundCheckPoint != null)
+        {
+            Gizmos.color = Color.green;
+            Vector2 boxCenter = (Vector2)transform.position + groundCheckBoxOffset;
+            Gizmos.DrawWireCube(boxCenter, groundCheckBoxSize);
+            Gizmos.DrawWireSphere(groundCheckPoint.position, groundDetectionRadius);
+        }
+        bool showArc = (isGrounded && isChargingJump) || alwaysShowArcPreview;
+        if (!showArc)
+            return;
+        float usedJumpForce = isChargingJump ? jumpForce : Mathf.Lerp(minJumpForce, maxJumpForce, previewChargeRatio);
+        float previewHorizontalInput = horizontalInput;
+        if (!isChargingJump && Mathf.Approximately(previewHorizontalInput, 0f))
+            previewHorizontalInput = 1f;
+        float initVelX = previewHorizontalInput * baseHorizontalVelocity * horizontalJumpMultiplier;
+        float initVelY = usedJumpForce * verticalJumpMultiplier;
+        float gravityScale = (rb != null) ? rb.gravityScale : 1f;
+        float gravity = gravityScale * Physics2D.gravity.y;
+        Vector3 start = transform.position;
+        float landingY = start.y;
+        if (playerCollider != null)
+            landingY = start.y - playerCollider.bounds.extents.y;
+        float a = 0.5f * gravity;
+        float b = initVelY;
+        float c = start.y - landingY;
+        float flightTime = 0f;
+        float discriminant = b * b - 4f * a * c;
+        if (discriminant >= 0f)
+        {
+            float sqrtDisc = Mathf.Sqrt(discriminant);
+            float t1 = (-b - sqrtDisc) / (2f * a);
+            float t2 = (-b + sqrtDisc) / (2f * a);
+            flightTime = (t1 > 0) ? t1 : t2;
+        }
+        Vector3 prev = start;
+        for (int i = 1; i <= arcPoints; i++)
+        {
+            float t = (i / (float)arcPoints) * flightTime;
+            Vector3 pos = start + new Vector3(initVelX * t, initVelY * t + 0.5f * gravity * t * t, 0);
+            float colorRatio = i / (float)arcPoints;
+            Gizmos.color = Color.Lerp(arcStartColor, arcEndColor, colorRatio);
+            Gizmos.DrawLine(prev, pos);
+            prev = pos;
         }
     }
 }

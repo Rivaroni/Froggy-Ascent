@@ -1,102 +1,111 @@
+using System.Collections;
 using UnityEngine;
 
-[RequireComponent(typeof(Rigidbody2D))]
-public class PlayerMovement : MonoBehaviour
-{
-    [Header("Movement")]
-    public float walkSpeed = 3f;
-    public float maxJumpCharge = 20f;
-    public float chargeRate = 10f;
-    
-    [Header("Short vs. Long Jump")]
-    public float shortJumpHorizontal = 14f;
-    public float shortJumpVertical   = 8f;
-    public float longJumpHorizontal  = 4f;
-    public float longJumpVertical    = 25f;
+public class PlayerMovement : MonoBehaviour {
+    public float speed;             // Movement speed
+    public float jumpForce = 0.0f;    // Accumulated jump force
 
-    [Header("Physics")]
-    public LayerMask groundMask;
-    public PhysicsMaterial2D normalMat;
+    public float rayLength;         // Length of the ground-check raycasts
+    public LayerMask groundLayer;   // What counts as ground
+    public Transform checkPointLeft, checkPointRight;  // Raycast origins
+    public PhysicsMaterial2D bounceMat, normalMat;       // Materials for low/high friction
 
     private Rigidbody2D rb;
-    private float moveInput;
-    private bool isGrounded;
-    private bool isCharging;
-    private float jumpValue;
+    private Animator anim;
 
-    void Awake()
-    {
+    public bool grounded;           // Is the player on the ground?
+    public bool preJump = false;    // Is the player holding jump to charge?
+
+    private int direction = 1;      // 1 = facing right, -1 = facing left
+
+    void Start() {
         rb = GetComponent<Rigidbody2D>();
-        rb.sharedMaterial = normalMat;
+        anim = GetComponent<Animator>();
+        jumpForce = 0.0f;           // Ensure jumpForce is zero at start.
+        rb.sharedMaterial = normalMat; // Start with normal friction.
     }
 
-    void Update()
-    {
-        isGrounded = Physics2D.OverlapBox(
-            new Vector2(transform.position.x, transform.position.y - 0.5f), 
-            new Vector2(0.9f, 0.4f), 
-            0f, 
-            groundMask
-        );
-
-        if (isGrounded && !isCharging)
-        {
-            moveInput = Input.GetAxisRaw("Horizontal");
-            rb.velocity = new Vector2(moveInput * walkSpeed, rb.velocity.y);
-        }
-
-        if (Input.GetKeyDown(KeyCode.Space) && isGrounded)
-        {
-            rb.velocity = new Vector2(0f, rb.velocity.y);
-            isCharging = true;
-            jumpValue = 0f;
-        }
-
-        if (isCharging && Input.GetKey(KeyCode.Space))
-        {
-            jumpValue += chargeRate * Time.deltaTime;
-            jumpValue = Mathf.Clamp(jumpValue, 0f, maxJumpCharge);
-            if (jumpValue >= maxJumpCharge) Jump();
-        }
-
-        if (isCharging && Input.GetKeyUp(KeyCode.Space)) Jump();
-
-        if (isGrounded && !isCharging) rb.sharedMaterial = normalMat;
+    void FixedUpdate() {
+        Flip();
+        SetAnimatorValues();
+        PlayerJump();
+        CheckStatus();
+        PlayerMove();
     }
 
-    void Jump()
-    {
-        float p = jumpValue / maxJumpCharge;
-        float finalHoriz = Mathf.Lerp(shortJumpHorizontal, longJumpHorizontal, p);
-        float finalVert  = Mathf.Lerp(shortJumpVertical, longJumpVertical, p);
-        rb.velocity = new Vector2(finalHoriz * moveInput, finalVert);
-        isCharging = false;
-        jumpValue = 0f;
+    void PlayerMove() {
+        // Only allow horizontal movement when not charging a jump.
+        if (jumpForce == 0.0f && grounded) {
+            float horizontal = Input.GetAxis("Horizontal");
+            rb.velocity = new Vector2(speed * horizontal, rb.velocity.y);
+        }
     }
 
-    void OnDrawGizmos()
-    {
-        if (!Application.isPlaying || !isCharging || jumpValue <= 0f) return;
-
-        Vector2 startPos = transform.position;
-        float p = jumpValue / maxJumpCharge;
-        float previewHoriz = Mathf.Lerp(shortJumpHorizontal, longJumpHorizontal, p);
-        float previewVert  = Mathf.Lerp(shortJumpVertical, longJumpVertical, p);
-        Vector2 initialVel = new Vector2(previewHoriz * moveInput, previewVert);
-        Vector2 gravity = Physics2D.gravity * (rb ? rb.gravityScale : 1f);
-
-        Gizmos.color = Color.red;
-        int steps = 25;
-        float dt = 0.1f;
-        Vector2 prev = startPos;
-
-        for (int i = 1; i <= steps; i++)
-        {
-            float t = i * dt;
-            Vector2 next = startPos + initialVel * t + 0.5f * gravity * (t * t);
-            Gizmos.DrawLine(prev, next);
-            Gizmos.DrawSphere(next, 0.05f);
-            prev = next;
+    void Flip() {
+        // Flip the sprite when horizontal input reverses.
+        float horizontal = Input.GetAxis("Horizontal");
+        if (horizontal * direction < 0) {
+            Vector3 scale = transform.localScale;
+            scale.x = -scale.x;
+            transform.localScale = scale;
+            direction *= -1;
         }
+    }
+
+    void PlayerJump() {
+        // While jump button is held and grounded, accumulate jump force.
+        if (Input.GetButton("Jump") && grounded) {
+            jumpForce += 0.5f;
+            // Removed the line resetting horizontal velocity.
+            rb.sharedMaterial = bounceMat;
+            preJump = true;
+        } else {
+            preJump = false;
+        }
+
+        // When conditions are met, fire the jump.
+        // Either the player has charged enough while still holding Jump,
+        // or the player released the button with some minimal force accumulated.
+        if ((Input.GetButton("Jump") && grounded && jumpForce >= 20.0f) ||
+            (!Input.GetButton("Jump") && jumpForce >= 0.1f)) {
+            float tempX = Input.GetAxis("Horizontal") * speed;
+            float tempY = jumpForce;
+            rb.velocity = new Vector2(tempX, tempY);
+            // A short delay to reset jumpForce.
+            Invoke("ResetJump", 0.025f);
+        }
+
+        // Once falling, restore the normal friction material.
+        if (rb.velocity.y <= -1)
+            rb.sharedMaterial = normalMat;
+    }
+
+    void ResetJump() {
+        jumpForce = 0.0f;
+    }
+
+    void CheckStatus() {
+        // Cast two rays downward from the left and right checkpoints.
+        RaycastHit2D leftHit = Physics2D.Raycast(checkPointLeft.position, Vector2.down, rayLength, groundLayer);
+        RaycastHit2D rightHit = Physics2D.Raycast(checkPointRight.position, Vector2.down, rayLength, groundLayer);
+
+        grounded = (leftHit || rightHit);
+
+        // Optional: visualize the rays.
+        SeeRays(leftHit, rightHit);
+    }
+
+    void SeeRays(RaycastHit2D leftHit, RaycastHit2D rightHit) {
+        Color c1 = leftHit ? Color.green : Color.red;
+        Color c2 = rightHit ? Color.green : Color.red;
+        Debug.DrawRay(checkPointLeft.position, Vector2.down * rayLength, c1);
+        Debug.DrawRay(checkPointRight.position, Vector2.down * rayLength, c2);
+    }
+
+    void SetAnimatorValues() {
+        anim.SetFloat("Speed", Mathf.Abs(rb.velocity.x));
+        anim.SetFloat("vSpeed", rb.velocity.y);
+        anim.SetBool("grounded", grounded);
+        anim.SetBool("preJump", preJump);
     }
 }
