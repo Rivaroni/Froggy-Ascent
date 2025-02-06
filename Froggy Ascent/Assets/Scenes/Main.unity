@@ -7438,7 +7438,7 @@ MonoBehaviour:
   baseHorizontalVelocity: 6
   arcStartColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
   arcEndColor: {r: 1, g: 0, b: 0, a: 1}
-  rayLength: 2
+  rayLength: 4
   numberOfRays: 3
   raySpread: 1.05
   groundLayer:

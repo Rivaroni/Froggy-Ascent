@@ -7,7 +7,7 @@ public class PlayerController : MonoBehaviour
     public float speed = 5f;
     public float maxJumpForce = 20f;
     public float minJumpForce = 5f;
-    public float jumpChargeRate = 0.5f;
+    public float jumpChargeRate = 15f;  
     public float verticalJumpMultiplier = 0.8f;
     public int arcPoints = 30;
     public bool alwaysShowArcPreview = false;
@@ -45,6 +45,9 @@ public class PlayerController : MonoBehaviour
     private Vector2 currentVelocity = Vector2.zero;
     private Animator animator;
 
+    private Vector2 pendingJumpVelocity = Vector2.zero;
+    private bool jumpPending = false;
+
     private static readonly string ANIM_GROUNDED = "Grounded";
     private static readonly string ANIM_HIT = "Hit";
     private static readonly string ANIM_JUMP = "Jump";
@@ -70,14 +73,13 @@ public class PlayerController : MonoBehaviour
         rb = GetComponent<Rigidbody2D>();
         playerCollider = GetComponent<Collider2D>();
         animator = GetComponent<Animator>();
+
         if (normalMat != null)
             playerCollider.sharedMaterial = normalMat;
         if (rb != null)
             rb.constraints = RigidbodyConstraints2D.FreezeRotation;
         if (groundCheckPoint == null)
-        {
             groundCheckPoint = transform.Find("GroundCheck");
-        }
 
         UpdateJumpArrowUI();
     }
@@ -92,11 +94,9 @@ public class PlayerController : MonoBehaviour
         if (isChargingJump)
         {
             float currentInput = Input.GetAxisRaw("Horizontal");
-            // Update storedHorizontalInput even if it becomes 0 or changes sign
             if (!Mathf.Approximately(currentInput, storedHorizontalInput))
             {
                 storedHorizontalInput = currentInput;
-                // Check for direction change:
                 if (currentInput != 0 && currentInput * direction < 0)
                 {
                     transform.localScale = new Vector3(-transform.localScale.x, transform.localScale.y, transform.localScale.z);
@@ -104,6 +104,15 @@ public class PlayerController : MonoBehaviour
                 }
             }
             UpdateJumpArrowUI();
+        }
+    }
+
+    void FixedUpdate()
+    {
+        if (jumpPending)
+        {
+            rb.velocity = pendingJumpVelocity;
+            jumpPending = false;
         }
     }
 
@@ -123,16 +132,11 @@ public class PlayerController : MonoBehaviour
                 SwitchToNormalMaterial();
                 return;
             }
-
             bool groundBelow = CheckGroundBelow();
             if (groundBelow)
-            {
                 SwitchToNormalMaterial();
-            }
             else if (!isGrounded && isJumping)
-            {
                 SwitchToBounceMaterial();
-            }
         }
 
         if (isGrounded && !wasGrounded)
@@ -153,9 +157,7 @@ public class PlayerController : MonoBehaviour
             horizontalInput = Input.GetAxisRaw("Horizontal");
             Vector2 targetVelocity = new Vector2(horizontalInput * speed, rb.velocity.y);
             rb.velocity = Vector2.SmoothDamp(rb.velocity, targetVelocity, ref currentVelocity, movementSmoothing);
-
-            bool isWalking = Mathf.Abs(horizontalInput) > 0.1f;
-            animator.SetBool(ANIM_IS_WALKING, isWalking);
+            animator.SetBool(ANIM_IS_WALKING, Mathf.Abs(horizontalInput) > 0.1f);
         }
         else
         {
@@ -184,10 +186,10 @@ public class PlayerController : MonoBehaviour
                 }
             }
         }
+
         if (Input.GetButton("Jump") && isGrounded && isChargingJump)
         {
             jumpForce += jumpChargeRate * Time.deltaTime;
-
             float currentInput = Input.GetAxisRaw("Horizontal");
             if (!Mathf.Approximately(currentInput, 0f))
             {
@@ -207,8 +209,8 @@ public class PlayerController : MonoBehaviour
                 playerCollider.sharedMaterial = bounceMat;
             }
             jumpForce = Mathf.Clamp(jumpForce, minJumpForce, maxJumpForce);
-            
         }
+
         if ((Input.GetButtonUp("Jump") || jumpForce >= maxJumpForce) && isChargingJump)
         {
             isJumping = true;
@@ -218,8 +220,10 @@ public class PlayerController : MonoBehaviour
             float horizontalVelocity = storedHorizontalInput * ((r < 0.5f)
                 ? Mathf.Lerp(0, baseHorizontalVelocity * horizontalJumpMultiplier, r / 0.5f)
                 : baseHorizontalVelocity * horizontalJumpMultiplier);
-            if (rb != null)
-                rb.velocity = new Vector2(horizontalVelocity, verticalVelocity);
+
+            pendingJumpVelocity = new Vector2(horizontalVelocity, verticalVelocity);
+            jumpPending = true;
+  
             jumpForce = 0f;
             isChargingJump = false;
             arrowUp.SetActive(false);
@@ -256,26 +260,21 @@ public class PlayerController : MonoBehaviour
                 fillLeft.anchoredPosition = newAnchoredPos;
             }
         }
-        else
-        {
-            arrowUp.SetActive(false);
-            arrowLeft.SetActive(false);
-            arrowRight.SetActive(false);
-        }
     }
-
 
     void FlipSprite()
     {
         float effectiveInput = isChargingJump ? storedHorizontalInput : horizontalInput;
-        
         if (Mathf.Abs(effectiveInput) > 0.1f && effectiveInput * direction < 0)
         {
             transform.localScale = new Vector3(-transform.localScale.x, transform.localScale.y, transform.localScale.z);
             direction *= -1;
         }
 
-        canvasTransform.localScale = new Vector3(-transform.localScale.x, transform.localScale.y, transform.localScale.z);
+        if (canvasTransform != null)
+        {
+            canvasTransform.localScale = new Vector3(-transform.localScale.x, transform.localScale.y, transform.localScale.z);
+        }
     }
 
     void OnCollisionEnter2D(Collision2D collision)
@@ -301,7 +300,6 @@ public class PlayerController : MonoBehaviour
             RaycastHit2D hit = Physics2D.Raycast(rayStart, Vector2.down, rayLength, groundLayer);
 
             Debug.DrawRay(rayStart, Vector2.down * rayLength, hit ? Color.green : Color.red);
-
             if (hit.collider != null)
             {
                 float upwardDotProduct = Vector2.Dot(hit.normal, Vector2.up);
@@ -311,7 +309,6 @@ public class PlayerController : MonoBehaviour
                 }
             }
         }
-
         return false;
     }
 
@@ -332,10 +329,9 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-    // Draw gizmos for debugging
+    // Debug and visualization using Gizmos.
     void OnDrawGizmos()
     {
-        // Draw ground check box and sphere
         if (groundCheckPoint != null)
         {
             Gizmos.color = Color.green;
@@ -344,7 +340,6 @@ public class PlayerController : MonoBehaviour
             Gizmos.DrawWireSphere(groundCheckPoint.position, groundDetectionRadius);
         }
 
-        // Draw ground detection rays
         if (playerCollider != null)
         {
             float width = playerCollider.bounds.size.x;
@@ -354,13 +349,10 @@ public class PlayerController : MonoBehaviour
             {
                 float xOffset = (((float)i / (numberOfRays - 1)) - 0.5f) * raySpread * width;
                 Vector2 rayStart = center + new Vector2(xOffset, 0);
-
                 RaycastHit2D hit = Physics2D.Raycast(rayStart, Vector2.down, rayLength, groundLayer);
 
                 Gizmos.color = hit ? Color.green : Color.red;
-
                 Gizmos.DrawLine(rayStart, rayStart + Vector2.down * rayLength);
-
                 if (hit)
                 {
                     Gizmos.color = Color.yellow;
@@ -369,7 +361,6 @@ public class PlayerController : MonoBehaviour
             }
         }
 
-        // Draw jump arc preview
         bool showArc = (isGrounded && isChargingJump) || alwaysShowArcPreview;
         if (!showArc)
             return;
