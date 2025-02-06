@@ -186,7 +186,8 @@ public class PlayerController : MonoBehaviour
         }
         if (Input.GetButton("Jump") && isGrounded && isChargingJump)
         {
-            jumpForce += jumpChargeRate;
+            jumpForce += jumpChargeRate * Time.deltaTime;
+
             float currentInput = Input.GetAxisRaw("Horizontal");
             if (!Mathf.Approximately(currentInput, 0f))
             {
