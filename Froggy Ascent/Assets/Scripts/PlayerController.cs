@@ -42,11 +42,13 @@ public class PlayerController : MonoBehaviour
     private float jumpForce;
     private float storedHorizontalInput;
     private Vector2 currentVelocity = Vector2.zero;
+    private Animator animator;
     
     void Start()
     {
         rb = GetComponent<Rigidbody2D>();
         playerCollider = GetComponent<Collider2D>();
+        animator = GetComponent<Animator>();
         if (normalMat != null)
             playerCollider.sharedMaterial = normalMat;
         if (rb != null)
@@ -54,13 +56,6 @@ public class PlayerController : MonoBehaviour
         if (groundCheckPoint == null)
         {
             groundCheckPoint = transform.Find("GroundCheck");
-            if (groundCheckPoint == null)
-            {
-                GameObject check = new GameObject("GroundCheck");
-                check.transform.parent = transform;
-                check.transform.localPosition = groundCheckBoxOffset;
-                groundCheckPoint = check.transform;
-            }
         }
     }
     
@@ -75,6 +70,9 @@ public class PlayerController : MonoBehaviour
     void CheckGrounded()
     {
         bool wasGrounded = isGrounded;
+        animator.SetBool("Grounded", isGrounded);
+       
+
         Vector2 boxCenter = (Vector2)transform.position + groundCheckBoxOffset;
         Collider2D hit = Physics2D.OverlapBox(boxCenter, groundCheckBoxSize, 0f, groundLayer);
         isGrounded = (hit != null);
@@ -84,6 +82,7 @@ public class PlayerController : MonoBehaviour
             isJumping = false;
             if (normalMat != null)
                 playerCollider.sharedMaterial = normalMat;
+                animator.SetBool("Hit", false);
             if (bounceMat != null)
                 bounceMat.bounciness = minBounce;
         }
@@ -109,6 +108,7 @@ public class PlayerController : MonoBehaviour
     {
         if (Input.GetButtonDown("Jump") && isGrounded)
         {
+            animator.SetTrigger("JumpStart");
             isChargingJump = true;
             jumpForce = minJumpForce;
             storedHorizontalInput = Input.GetAxisRaw("Horizontal");
@@ -116,7 +116,6 @@ public class PlayerController : MonoBehaviour
         if (Input.GetButton("Jump") && isGrounded && isChargingJump)
         {
             jumpForce += jumpChargeRate;
-            // Update stored horizontal input only if the current input is nonzero.
             float currentInput = Input.GetAxisRaw("Horizontal");
             if (!Mathf.Approximately(currentInput, 0f))
                 storedHorizontalInput = currentInput;
@@ -133,6 +132,7 @@ public class PlayerController : MonoBehaviour
         if ((Input.GetButtonUp("Jump") || jumpForce >= maxJumpForce) && isChargingJump)
         {
             isJumping = true;
+            animator.SetTrigger("Jump");
             float r = Mathf.Clamp01((jumpForce - minJumpForce) / (maxJumpForce - minJumpForce));
             float verticalVelocity = Mathf.Lerp(minJumpForce * verticalJumpMultiplier, maxJumpForce * verticalJumpMultiplier, r);
             float horizontalVelocity = storedHorizontalInput * ((r < 0.5f) 
@@ -160,6 +160,7 @@ public class PlayerController : MonoBehaviour
         {
             if (bounceMat != null)
                 playerCollider.sharedMaterial = bounceMat;
+                animator.SetBool("Hit", true);
         }
     }
     

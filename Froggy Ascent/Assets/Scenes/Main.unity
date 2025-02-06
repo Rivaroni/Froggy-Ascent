@@ -2384,7 +2384,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &455084275
 RectTransform:
   m_ObjectHideFlags: 0
@@ -2482,6 +2482,7 @@ GameObject:
   - component: {fileID: 519420031}
   - component: {fileID: 519420029}
   - component: {fileID: 519420030}
+  - component: {fileID: 519420033}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -2607,6 +2608,18 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &519420033
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 519420028}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 76bbca9c4b5564442ba8ff6e56c345c9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &619394800
 GameObject:
   m_ObjectHideFlags: 0
@@ -4321,6 +4334,26 @@ Tilemap:
       m_TileObjectToInstantiateIndex: 65535
       dummyAlignment: 0
       m_AllTileFlags: 1073741825
+  - first: {x: -8, y: 13, z: 0}
+    second:
+      serializedVersion: 2
+      m_TileIndex: 10
+      m_TileSpriteIndex: 10
+      m_TileMatrixIndex: 0
+      m_TileColorIndex: 0
+      m_TileObjectToInstantiateIndex: 65535
+      dummyAlignment: 0
+      m_AllTileFlags: 1073741825
+  - first: {x: 7, y: 13, z: 0}
+    second:
+      serializedVersion: 2
+      m_TileIndex: 10
+      m_TileSpriteIndex: 10
+      m_TileMatrixIndex: 0
+      m_TileColorIndex: 0
+      m_TileObjectToInstantiateIndex: 65535
+      dummyAlignment: 0
+      m_AllTileFlags: 1073741825
   m_AnimatedTiles: {}
   m_TileAssetArray:
   - m_RefCount: 0
@@ -4343,7 +4376,7 @@ Tilemap:
     m_Data: {fileID: 11400000, guid: ced7c6e5eb8ed4cbba3fe63f0364047a, type: 2}
   - m_RefCount: 0
     m_Data: {fileID: 0}
-  - m_RefCount: 19
+  - m_RefCount: 21
     m_Data: {fileID: 11400000, guid: 03f87a809d3014ea3a045110490f06ee, type: 2}
   m_TileSpriteArray:
   - m_RefCount: 0
@@ -4366,10 +4399,10 @@ Tilemap:
     m_Data: {fileID: -919806243, guid: 553a813d294d246dda6ac6f1cca7c5ca, type: 3}
   - m_RefCount: 0
     m_Data: {fileID: 0}
-  - m_RefCount: 19
+  - m_RefCount: 21
     m_Data: {fileID: -1900235645, guid: 553a813d294d246dda6ac6f1cca7c5ca, type: 3}
   m_TileMatrixArray:
-  - m_RefCount: 154
+  - m_RefCount: 156
     m_Data:
       e00: 1
       e01: 0
@@ -4388,13 +4421,13 @@ Tilemap:
       e32: 0
       e33: 1
   m_TileColorArray:
-  - m_RefCount: 154
+  - m_RefCount: 156
     m_Data: {r: 1, g: 1, b: 1, a: 1}
   m_TileObjectToInstantiateArray: []
   m_AnimationFrameRate: 1
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_Origin: {x: -8, y: -14, z: 0}
-  m_Size: {x: 16, y: 27, z: 1}
+  m_Size: {x: 16, y: 28, z: 1}
   m_TileAnchor: {x: 0.5, y: 0.5, z: 0}
   m_TileOrientation: 0
   m_TileOrientationMatrix:
@@ -5571,7 +5604,7 @@ MonoBehaviour:
   speed: 4
   maxJumpForce: 18
   minJumpForce: 2
-  jumpChargeRate: 0.05
+  jumpChargeRate: 0.1
   bounceForce: 4
   maxHorizontalForce: 10
   verticalJumpMultiplier: 1.38
@@ -5592,9 +5625,9 @@ MonoBehaviour:
   movementSmoothing: 0.05
   groundCheckBoxSize: {x: 1, y: 0.1}
   groundCheckBoxOffset: {x: 0, y: -0.5}
-  groundDetectionRadius: 0.8
-  minBounce: 0.4
-  maxBounce: 0.6
+  groundDetectionRadius: 0.4
+  minBounce: 0.15
+  maxBounce: 0.4
 --- !u!61 &1944464480
 BoxCollider2D:
   m_ObjectHideFlags: 0
