@@ -3,6 +3,7 @@ using UnityEngine;
 [ExecuteAlways]
 public class PlayerController : MonoBehaviour
 {
+    [Header("Player Settings")]
     public float speed = 5f;
     public float maxJumpForce = 20f;
     public float minJumpForce = 5f;
@@ -50,6 +51,20 @@ public class PlayerController : MonoBehaviour
     private static readonly string ANIM_JUMP_START = "JumpStart";
     private static readonly string ANIM_IS_WALKING = "IsWalking";
 
+    [Header("Jump UI")]
+    public Transform canvasTransform;
+
+    public GameObject arrowUp;
+    public GameObject arrowLeft;
+    public GameObject arrowRight;
+
+    public RectTransform fillUp;
+    public RectTransform fillLeft;
+    public RectTransform fillRight;
+
+    public float fillMinY = -89f;
+    public float fillMaxY = 0f;
+
     void Start()
     {
         rb = GetComponent<Rigidbody2D>();
@@ -63,6 +78,8 @@ public class PlayerController : MonoBehaviour
         {
             groundCheckPoint = transform.Find("GroundCheck");
         }
+
+        UpdateJumpArrowUI();
     }
 
     void Update()
@@ -71,6 +88,23 @@ public class PlayerController : MonoBehaviour
         FlipSprite();
         HandleJump();
         HandleMovement();
+
+        if (isChargingJump)
+        {
+            float currentInput = Input.GetAxisRaw("Horizontal");
+            // Update storedHorizontalInput even if it becomes 0 or changes sign
+            if (!Mathf.Approximately(currentInput, storedHorizontalInput))
+            {
+                storedHorizontalInput = currentInput;
+                // Check for direction change:
+                if (currentInput != 0 && currentInput * direction < 0)
+                {
+                    transform.localScale = new Vector3(-transform.localScale.x, transform.localScale.y, transform.localScale.z);
+                    direction *= -1;
+                }
+            }
+            UpdateJumpArrowUI();
+        }
     }
 
     void CheckGrounded()
@@ -172,6 +206,7 @@ public class PlayerController : MonoBehaviour
                 playerCollider.sharedMaterial = bounceMat;
             }
             jumpForce = Mathf.Clamp(jumpForce, minJumpForce, maxJumpForce);
+            
         }
         if ((Input.GetButtonUp("Jump") || jumpForce >= maxJumpForce) && isChargingJump)
         {
@@ -186,10 +221,50 @@ public class PlayerController : MonoBehaviour
                 rb.velocity = new Vector2(horizontalVelocity, verticalVelocity);
             jumpForce = 0f;
             isChargingJump = false;
+            arrowUp.SetActive(false);
+            arrowLeft.SetActive(false);
+            arrowRight.SetActive(false);
         }
     }
 
-void FlipSprite()
+    private void UpdateJumpArrowUI()
+    {
+        float normalizedCharge = Mathf.InverseLerp(minJumpForce, maxJumpForce, jumpForce);
+        float fillY = Mathf.Lerp(fillMinY, fillMaxY, normalizedCharge);
+        Vector2 newAnchoredPos = new Vector2(0, fillY);
+
+        arrowUp.SetActive(false);
+        arrowLeft.SetActive(false);
+        arrowRight.SetActive(false);
+
+        if (isChargingJump)
+        {
+            if (Mathf.Abs(storedHorizontalInput) < 0.1f)
+            {
+                arrowUp.SetActive(true);
+                fillUp.anchoredPosition = newAnchoredPos;
+            }
+            else if (storedHorizontalInput > 0)
+            {
+                arrowRight.SetActive(true);
+                fillRight.anchoredPosition = newAnchoredPos;
+            }
+            else
+            {
+                arrowLeft.SetActive(true);
+                fillLeft.anchoredPosition = newAnchoredPos;
+            }
+        }
+        else
+        {
+            arrowUp.SetActive(false);
+            arrowLeft.SetActive(false);
+            arrowRight.SetActive(false);
+        }
+    }
+
+
+    void FlipSprite()
     {
         float effectiveInput = isChargingJump ? storedHorizontalInput : horizontalInput;
         
@@ -198,6 +273,8 @@ void FlipSprite()
             transform.localScale = new Vector3(-transform.localScale.x, transform.localScale.y, transform.localScale.z);
             direction *= -1;
         }
+
+        canvasTransform.localScale = new Vector3(-transform.localScale.x, transform.localScale.y, transform.localScale.z);
     }
 
     void OnCollisionEnter2D(Collision2D collision)
@@ -254,6 +331,7 @@ void FlipSprite()
         }
     }
 
+    // Draw gizmos for debugging
     void OnDrawGizmos()
     {
         // Draw ground check box and sphere

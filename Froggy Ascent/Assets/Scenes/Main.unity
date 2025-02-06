@@ -167,7 +167,7 @@ GameObject:
   - component: {fileID: 41043494}
   - component: {fileID: 41043493}
   m_Layer: 5
-  m_Name: Fill
+  m_Name: RightFill
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -692,12 +692,12 @@ GameObject:
   - component: {fileID: 447584493}
   - component: {fileID: 447584492}
   m_Layer: 5
-  m_Name: RightArrow
+  m_Name: LeftArrow
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &447584491
 RectTransform:
   m_ObjectHideFlags: 0
@@ -707,7 +707,7 @@ RectTransform:
   m_GameObject: {fileID: 447584490}
   m_LocalRotation: {x: 0, y: 0, z: -0.30070576, w: 0.953717}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.008402475, y: 0.008402475, z: 0.008402475}
+  m_LocalScale: {x: 0.000080283564, y: 0.000080283564, z: 0.000080283564}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1129265621}
@@ -715,7 +715,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: -35}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0.75, y: 1.05}
+  m_AnchoredPosition: {x: 0.0071659, y: 0.009142998}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &447584492
@@ -784,12 +784,12 @@ RectTransform:
   m_GameObject: {fileID: 455084274}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.09090909, y: 0.09090909, z: 0.09090909}
+  m_LocalScale: {x: -11, y: 11, z: 11}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 907298303}
-  - {fileID: 447584491}
   - {fileID: 1619632653}
+  - {fileID: 447584491}
   m_Father: {fileID: 1944464473}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -4289,7 +4289,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &907298303
 RectTransform:
   m_ObjectHideFlags: 0
@@ -4299,7 +4299,7 @@ RectTransform:
   m_GameObject: {fileID: 907298302}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.008402475, y: 0.008402475, z: 0.008402475}
+  m_LocalScale: {x: 0.000080283564, y: 0.000080283564, z: 0.000080283564}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 234516299}
@@ -4307,7 +4307,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -0.0000013411, y: 1.213}
+  m_AnchoredPosition: {x: -0.0000000062756, y: 0.0107}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &907298304
@@ -4622,7 +4622,7 @@ GameObject:
   - component: {fileID: 1129265623}
   - component: {fileID: 1129265622}
   m_Layer: 5
-  m_Name: RightArrowCharge
+  m_Name: LeftArrowCharge
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -4826,7 +4826,7 @@ GameObject:
   - component: {fileID: 1288746275}
   - component: {fileID: 1288746274}
   m_Layer: 5
-  m_Name: Fill
+  m_Name: LeftFill
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -6800,7 +6800,7 @@ Transform:
   m_GameObject: {fileID: 1592594682}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -3.4571223, y: 0.074, z: 0}
+  m_LocalPosition: {x: -3.4571223, y: 0.049, z: 0}
   m_LocalScale: {x: 7.4391475, y: 7.4391475, z: 7.4391475}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -6840,7 +6840,7 @@ GameObject:
   - component: {fileID: 1605378331}
   - component: {fileID: 1605378330}
   m_Layer: 5
-  m_Name: LeftArrowCharge
+  m_Name: RightArrowCharge
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -6929,12 +6929,12 @@ GameObject:
   - component: {fileID: 1619632655}
   - component: {fileID: 1619632654}
   m_Layer: 5
-  m_Name: LeftArrow
+  m_Name: RightArrow
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1619632653
 RectTransform:
   m_ObjectHideFlags: 0
@@ -6944,7 +6944,7 @@ RectTransform:
   m_GameObject: {fileID: 1619632652}
   m_LocalRotation: {x: 0, y: 0, z: 0.30070576, w: 0.953717}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.008402475, y: 0.008402475, z: 0.008402475}
+  m_LocalScale: {x: 0.000080283564, y: 0.000080283564, z: 0.000080283564}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1605378329}
@@ -6952,7 +6952,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 35}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -0.75, y: 1.05}
+  m_AnchoredPosition: {x: -0.0071659, y: 0.009142998}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1619632654
@@ -7430,7 +7430,6 @@ MonoBehaviour:
   maxJumpForce: 18
   minJumpForce: 2
   jumpChargeRate: 0.12
-  maxHorizontalForce: 10
   verticalJumpMultiplier: 1.45
   arcPoints: 30
   alwaysShowArcPreview: 1
@@ -7454,6 +7453,15 @@ MonoBehaviour:
   groundDetectionRadius: 0.4
   minBounce: 0.15
   maxBounce: 0.4
+  canvasTransform: {fileID: 455084275}
+  arrowUp: {fileID: 907298302}
+  arrowLeft: {fileID: 447584490}
+  arrowRight: {fileID: 1619632652}
+  fillUp: {fileID: 1402744001}
+  fillLeft: {fileID: 1288746273}
+  fillRight: {fileID: 41043492}
+  fillMinY: -89
+  fillMaxY: 0
 --- !u!61 &1944464480
 BoxCollider2D:
   m_ObjectHideFlags: 0
