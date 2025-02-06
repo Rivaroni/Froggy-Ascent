@@ -7,8 +7,6 @@ public class PlayerController : MonoBehaviour
     public float maxJumpForce = 20f;
     public float minJumpForce = 5f;
     public float jumpChargeRate = 0.5f;
-    public float bounceForce = 10f;
-    public float maxHorizontalForce = 12f;
     public float verticalJumpMultiplier = 0.8f;
     public int arcPoints = 30;
     public bool alwaysShowArcPreview = false;
@@ -18,20 +16,22 @@ public class PlayerController : MonoBehaviour
     public float baseHorizontalVelocity = 10f;
     public Color arcStartColor = Color.yellow;
     public Color arcEndColor = Color.red;
-    public float rayLength = 0.1f;
+    public float rayLength = 2f;
+    public int numberOfRays = 3;
+    public float raySpread = 0.4f;
     public LayerMask groundLayer;
     public Transform groundCheckPoint;
     public PhysicsMaterial2D bounceMat;
     public PhysicsMaterial2D normalMat;
     public float movementSmoothing = 0.05f;
-    
+
     public Vector2 groundCheckBoxSize = new Vector2(1f, 0.1f);
     public Vector2 groundCheckBoxOffset = new Vector2(0f, -0.5f);
     public float groundDetectionRadius = 0.5f;
-    
+
     public float minBounce = 0.1f;
     public float maxBounce = 1.0f;
-    
+
     private Rigidbody2D rb;
     private Collider2D playerCollider;
     private bool isGrounded;
@@ -43,7 +43,13 @@ public class PlayerController : MonoBehaviour
     private float storedHorizontalInput;
     private Vector2 currentVelocity = Vector2.zero;
     private Animator animator;
-    
+
+    private static readonly string ANIM_GROUNDED = "Grounded";
+    private static readonly string ANIM_HIT = "Hit";
+    private static readonly string ANIM_JUMP = "Jump";
+    private static readonly string ANIM_JUMP_START = "JumpStart";
+    private static readonly string ANIM_IS_WALKING = "IsWalking";
+
     void Start()
     {
         rb = GetComponent<Rigidbody2D>();
@@ -58,7 +64,7 @@ public class PlayerController : MonoBehaviour
             groundCheckPoint = transform.Find("GroundCheck");
         }
     }
-    
+
     void Update()
     {
         CheckGrounded();
@@ -66,34 +72,46 @@ public class PlayerController : MonoBehaviour
         HandleJump();
         HandleMovement();
     }
-    
+
     void CheckGrounded()
     {
         bool wasGrounded = isGrounded;
-        animator.SetBool("Grounded", isGrounded);
-       
+        animator.SetBool(ANIM_GROUNDED, isGrounded);
 
         Vector2 boxCenter = (Vector2)transform.position + groundCheckBoxOffset;
         Collider2D hit = Physics2D.OverlapBox(boxCenter, groundCheckBoxSize, 0f, groundLayer);
         isGrounded = (hit != null);
+
+        if (rb.velocity.y < 0)
+        {
+            if (isGrounded)
+            {
+                SwitchToNormalMaterial();
+                return;
+            }
+
+            bool groundBelow = CheckGroundBelow();
+            if (groundBelow)
+            {
+                SwitchToNormalMaterial();
+            }
+            else if (!isGrounded && isJumping)
+            {
+                SwitchToBounceMaterial();
+            }
+        }
+
         if (isGrounded && !wasGrounded)
         {
             rb.velocity = new Vector2(0f, rb.velocity.y);
             isJumping = false;
-            if (normalMat != null)
-                playerCollider.sharedMaterial = normalMat;
-                animator.SetBool("Hit", false);
+            SwitchToNormalMaterial();
+            animator.SetBool(ANIM_HIT, false);
             if (bounceMat != null)
                 bounceMat.bounciness = minBounce;
         }
-        if (rb != null && rb.velocity.y < 0)
-        {
-            Collider2D hitCircle = Physics2D.OverlapCircle(groundCheckPoint.position, groundDetectionRadius, groundLayer);
-            if (hitCircle != null && normalMat != null)
-                playerCollider.sharedMaterial = normalMat;
-        }
     }
-    
+
     void HandleMovement()
     {
         if (jumpForce == 0f && isGrounded && !isChargingJump)
@@ -101,24 +119,50 @@ public class PlayerController : MonoBehaviour
             horizontalInput = Input.GetAxisRaw("Horizontal");
             Vector2 targetVelocity = new Vector2(horizontalInput * speed, rb.velocity.y);
             rb.velocity = Vector2.SmoothDamp(rb.velocity, targetVelocity, ref currentVelocity, movementSmoothing);
+
+            bool isWalking = Mathf.Abs(horizontalInput) > 0.1f;
+            animator.SetBool(ANIM_IS_WALKING, isWalking);
+        }
+        else
+        {
+            animator.SetBool(ANIM_IS_WALKING, false);
         }
     }
-    
+
     void HandleJump()
     {
         if (Input.GetButtonDown("Jump") && isGrounded)
         {
-            animator.SetTrigger("JumpStart");
+            animator.SetTrigger(ANIM_JUMP_START);
+            animator.SetBool(ANIM_IS_WALKING, false);
+            animator.SetBool(ANIM_HIT, false);
             isChargingJump = true;
             jumpForce = minJumpForce;
             storedHorizontalInput = Input.GetAxisRaw("Horizontal");
+
+            if (Mathf.Abs(storedHorizontalInput) > 0.1f)
+            {
+                float effectiveDirection = Mathf.Sign(storedHorizontalInput);
+                if (effectiveDirection * direction < 0)
+                {
+                    transform.localScale = new Vector3(-transform.localScale.x, transform.localScale.y, transform.localScale.z);
+                    direction *= -1;
+                }
+            }
         }
         if (Input.GetButton("Jump") && isGrounded && isChargingJump)
         {
             jumpForce += jumpChargeRate;
             float currentInput = Input.GetAxisRaw("Horizontal");
             if (!Mathf.Approximately(currentInput, 0f))
+            {
                 storedHorizontalInput = currentInput;
+                if (currentInput * direction < 0)
+                {
+                    transform.localScale = new Vector3(-transform.localScale.x, transform.localScale.y, transform.localScale.z);
+                    direction *= -1;
+                }
+            }
             if (rb != null)
                 rb.velocity = new Vector2(0f, rb.velocity.y);
             if (bounceMat != null)
@@ -132,11 +176,11 @@ public class PlayerController : MonoBehaviour
         if ((Input.GetButtonUp("Jump") || jumpForce >= maxJumpForce) && isChargingJump)
         {
             isJumping = true;
-            animator.SetTrigger("Jump");
+            animator.SetTrigger(ANIM_JUMP);
             float r = Mathf.Clamp01((jumpForce - minJumpForce) / (maxJumpForce - minJumpForce));
             float verticalVelocity = Mathf.Lerp(minJumpForce * verticalJumpMultiplier, maxJumpForce * verticalJumpMultiplier, r);
-            float horizontalVelocity = storedHorizontalInput * ((r < 0.5f) 
-                ? Mathf.Lerp(0, baseHorizontalVelocity * horizontalJumpMultiplier, r / 0.5f) 
+            float horizontalVelocity = storedHorizontalInput * ((r < 0.5f)
+                ? Mathf.Lerp(0, baseHorizontalVelocity * horizontalJumpMultiplier, r / 0.5f)
                 : baseHorizontalVelocity * horizontalJumpMultiplier);
             if (rb != null)
                 rb.velocity = new Vector2(horizontalVelocity, verticalVelocity);
@@ -144,28 +188,75 @@ public class PlayerController : MonoBehaviour
             isChargingJump = false;
         }
     }
-    
-    void FlipSprite()
+
+void FlipSprite()
     {
-        if (horizontalInput * direction < 0)
+        float effectiveInput = isChargingJump ? storedHorizontalInput : horizontalInput;
+        
+        if (Mathf.Abs(effectiveInput) > 0.1f && effectiveInput * direction < 0)
         {
             transform.localScale = new Vector3(-transform.localScale.x, transform.localScale.y, transform.localScale.z);
             direction *= -1;
         }
     }
-    
+
     void OnCollisionEnter2D(Collision2D collision)
     {
         if (!isGrounded && isJumping)
         {
             if (bounceMat != null)
                 playerCollider.sharedMaterial = bounceMat;
-                animator.SetBool("Hit", true);
+            animator.SetBool(ANIM_HIT, true);
+            animator.SetBool(ANIM_IS_WALKING, false);
         }
     }
-    
+
+    private bool CheckGroundBelow()
+    {
+        float width = playerCollider.bounds.size.x;
+        Vector2 center = transform.position;
+
+        for (int i = 0; i < numberOfRays; i++)
+        {
+            float xOffset = (((float)i / (numberOfRays - 1)) - 0.5f) * raySpread * width;
+            Vector2 rayStart = center + new Vector2(xOffset, 0);
+            RaycastHit2D hit = Physics2D.Raycast(rayStart, Vector2.down, rayLength, groundLayer);
+
+            Debug.DrawRay(rayStart, Vector2.down * rayLength, hit ? Color.green : Color.red);
+
+            if (hit.collider != null)
+            {
+                float upwardDotProduct = Vector2.Dot(hit.normal, Vector2.up);
+                if (upwardDotProduct > 0.7f)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private void SwitchToNormalMaterial()
+    {
+        if (normalMat != null && playerCollider.sharedMaterial != normalMat)
+        {
+            playerCollider.sharedMaterial = normalMat;
+        }
+    }
+
+    private void SwitchToBounceMaterial()
+    {
+        if (bounceMat != null && playerCollider.sharedMaterial != bounceMat)
+        {
+            playerCollider.sharedMaterial = bounceMat;
+            animator.SetBool("Hit", true);
+        }
+    }
+
     void OnDrawGizmos()
     {
+        // Draw ground check box and sphere
         if (groundCheckPoint != null)
         {
             Gizmos.color = Color.green;
@@ -173,9 +264,37 @@ public class PlayerController : MonoBehaviour
             Gizmos.DrawWireCube(boxCenter, groundCheckBoxSize);
             Gizmos.DrawWireSphere(groundCheckPoint.position, groundDetectionRadius);
         }
+
+        // Draw ground detection rays
+        if (playerCollider != null)
+        {
+            float width = playerCollider.bounds.size.x;
+            Vector2 center = transform.position;
+
+            for (int i = 0; i < numberOfRays; i++)
+            {
+                float xOffset = (((float)i / (numberOfRays - 1)) - 0.5f) * raySpread * width;
+                Vector2 rayStart = center + new Vector2(xOffset, 0);
+
+                RaycastHit2D hit = Physics2D.Raycast(rayStart, Vector2.down, rayLength, groundLayer);
+
+                Gizmos.color = hit ? Color.green : Color.red;
+
+                Gizmos.DrawLine(rayStart, rayStart + Vector2.down * rayLength);
+
+                if (hit)
+                {
+                    Gizmos.color = Color.yellow;
+                    Gizmos.DrawWireSphere(hit.point, 0.1f);
+                }
+            }
+        }
+
+        // Draw jump arc preview
         bool showArc = (isGrounded && isChargingJump) || alwaysShowArcPreview;
         if (!showArc)
             return;
+
         float usedJumpForce = isChargingJump ? jumpForce : Mathf.Lerp(minJumpForce, maxJumpForce, previewChargeRatio);
         float previewHorizontalInput = horizontalInput;
         if (!isChargingJump && Mathf.Approximately(previewHorizontalInput, 0f))
