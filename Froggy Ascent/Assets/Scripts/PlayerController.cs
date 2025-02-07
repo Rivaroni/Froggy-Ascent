@@ -76,6 +76,7 @@ public class PlayerController : MonoBehaviour
     private bool isTouching = false;
     private bool hasSwipedDirection = false;
     private float currentHorizontalMovement = 0f;
+    public bool touchControls = false;
 
     void Start()
     {
@@ -100,7 +101,8 @@ public class PlayerController : MonoBehaviour
 
         HandleKeyboardInput();
 
-        HandleTouchInput();
+        if(touchControls)
+            HandleTouchInput();
 
         if (isChargingJump)
         {
@@ -394,9 +396,8 @@ public class PlayerController : MonoBehaviour
             case TouchPhase.Stationary:
                 if (isChargingJump && isGrounded)
                 {
-                    float screenCenterX = Screen.width * 0.5f;
-                    float xDiff = primaryTouch.position.x - screenCenterX;
-                    float threshold = 10f;
+                    float xDiff = primaryTouch.position.x - touchStartPos.x;
+                    float threshold = minSwipeDistance;
 
                     if (xDiff > threshold)
                         storedHorizontalInput = 1f;
@@ -464,7 +465,7 @@ public class PlayerController : MonoBehaviour
 
     void ContinueJumpCharge(Vector2 currentPos)
     {
-        jumpForce += jumpChargeRate * Time.deltaTime * 1.5f;
+        jumpForce += jumpChargeRate * Time.deltaTime;
         jumpForce = Mathf.Clamp(jumpForce, minJumpForce, maxJumpForce);
 
         if (rb != null)
