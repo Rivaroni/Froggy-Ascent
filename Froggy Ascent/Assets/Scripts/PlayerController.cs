@@ -7,7 +7,7 @@ public class PlayerController : MonoBehaviour
     public float speed = 5f;
     public float maxJumpForce = 20f;
     public float minJumpForce = 5f;
-    public float jumpChargeRate = 15f;  
+    public float jumpChargeRate = 15f;
     public float verticalJumpMultiplier = 0.8f;
     public int arcPoints = 30;
     public bool alwaysShowArcPreview = false;
@@ -68,6 +68,15 @@ public class PlayerController : MonoBehaviour
     public float fillMinY = -89f;
     public float fillMaxY = 0f;
 
+    [Header("Mobile Controls")]
+    public float screenSplitRatio = 0.5f;
+    public float minSwipeDistance = 50f;
+
+    private Vector2 touchStartPos;
+    private bool isTouching = false;
+    private bool hasSwipedDirection = false;
+    private float currentHorizontalMovement = 0f;
+
     void Start()
     {
         rb = GetComponent<Rigidbody2D>();
@@ -88,21 +97,13 @@ public class PlayerController : MonoBehaviour
     {
         CheckGrounded();
         FlipSprite();
-        HandleJump();
-        HandleMovement();
+
+        HandleKeyboardInput();
+
+        HandleTouchInput();
 
         if (isChargingJump)
         {
-            float currentInput = Input.GetAxisRaw("Horizontal");
-            if (!Mathf.Approximately(currentInput, storedHorizontalInput))
-            {
-                storedHorizontalInput = currentInput;
-                if (currentInput != 0 && currentInput * direction < 0)
-                {
-                    transform.localScale = new Vector3(-transform.localScale.x, transform.localScale.y, transform.localScale.z);
-                    direction *= -1;
-                }
-            }
             UpdateJumpArrowUI();
         }
     }
@@ -116,38 +117,13 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-    void CheckGrounded()
+    #region KEYBOARD CONTROLS
+    // Keyboard controls are handled here
+
+    void HandleKeyboardInput()
     {
-        bool wasGrounded = isGrounded;
-        animator.SetBool(ANIM_GROUNDED, isGrounded);
-
-        Vector2 boxCenter = (Vector2)transform.position + groundCheckBoxOffset;
-        Collider2D hit = Physics2D.OverlapBox(boxCenter, groundCheckBoxSize, 0f, groundLayer);
-        isGrounded = (hit != null);
-
-        if (rb.velocity.y < 0)
-        {
-            if (isGrounded)
-            {
-                SwitchToNormalMaterial();
-                return;
-            }
-            bool groundBelow = CheckGroundBelow();
-            if (groundBelow)
-                SwitchToNormalMaterial();
-            else if (!isGrounded && isJumping)
-                SwitchToBounceMaterial();
-        }
-
-        if (isGrounded && !wasGrounded)
-        {
-            rb.velocity = new Vector2(0f, rb.velocity.y);
-            isJumping = false;
-            SwitchToNormalMaterial();
-            animator.SetBool(ANIM_HIT, false);
-            if (bounceMat != null)
-                bounceMat.bounciness = minBounce;
-        }
+        HandleMovement();
+        HandleJump();
     }
 
     void HandleMovement()
@@ -223,7 +199,7 @@ public class PlayerController : MonoBehaviour
 
             pendingJumpVelocity = new Vector2(horizontalVelocity, verticalVelocity);
             jumpPending = true;
-  
+
             jumpForce = 0f;
             isChargingJump = false;
             arrowUp.SetActive(false);
@@ -231,6 +207,10 @@ public class PlayerController : MonoBehaviour
             arrowRight.SetActive(false);
         }
     }
+    #endregion
+
+    #region UI
+    // UI related methods
 
     private void UpdateJumpArrowUI()
     {
@@ -276,6 +256,9 @@ public class PlayerController : MonoBehaviour
             canvasTransform.localScale = new Vector3(-transform.localScale.x, transform.localScale.y, transform.localScale.z);
         }
     }
+    #endregion
+
+    #region GROUND AND COLLISION DETECTION
 
     void OnCollisionEnter2D(Collision2D collision)
     {
@@ -312,6 +295,40 @@ public class PlayerController : MonoBehaviour
         return false;
     }
 
+    void CheckGrounded()
+    {
+        bool wasGrounded = isGrounded;
+        animator.SetBool(ANIM_GROUNDED, isGrounded);
+
+        Vector2 boxCenter = (Vector2)transform.position + groundCheckBoxOffset;
+        Collider2D hit = Physics2D.OverlapBox(boxCenter, groundCheckBoxSize, 0f, groundLayer);
+        isGrounded = (hit != null);
+
+        if (rb.velocity.y < 0)
+        {
+            if (isGrounded)
+            {
+                SwitchToNormalMaterial();
+                return;
+            }
+            bool groundBelow = CheckGroundBelow();
+            if (groundBelow)
+                SwitchToNormalMaterial();
+            else if (!isGrounded && isJumping)
+                SwitchToBounceMaterial();
+        }
+
+        if (isGrounded && !wasGrounded)
+        {
+            rb.velocity = new Vector2(0f, rb.velocity.y);
+            isJumping = false;
+            SwitchToNormalMaterial();
+            animator.SetBool(ANIM_HIT, false);
+            if (bounceMat != null)
+                bounceMat.bounciness = minBounce;
+        }
+    }
+
     private void SwitchToNormalMaterial()
     {
         if (normalMat != null && playerCollider.sharedMaterial != normalMat)
@@ -328,7 +345,177 @@ public class PlayerController : MonoBehaviour
             animator.SetBool("Hit", true);
         }
     }
+    #endregion
 
+    #region MOBILE CONTROLS
+    // All mobile controls are handled here
+
+    void HandleTouchInput()
+    {
+        if (Input.touchCount == 0)
+        {
+            currentHorizontalMovement = 0f;
+            isTouching = false;
+            horizontalInput = 0f;
+            return;
+        }
+
+        Touch primaryTouch = Input.GetTouch(0);
+        float touchXRatio = primaryTouch.position.x / Screen.width;
+
+        switch (primaryTouch.phase)
+        {
+            case TouchPhase.Began:
+                isTouching = true;
+                if (!isChargingJump && isGrounded)
+                {
+                    if (touchXRatio < 0.3f)
+                    {
+                        currentHorizontalMovement = -1f;
+                    }
+                    else if (touchXRatio > 0.7f)
+                    {
+                        currentHorizontalMovement = 1f;
+                    }
+                    else
+                    {
+                        StartJumpCharge(primaryTouch.position);
+                        currentHorizontalMovement = 0f;
+                    }
+                }
+                else if (touchXRatio >= 0.3f && touchXRatio <= 0.7f && isGrounded)
+                {
+                    StartJumpCharge(primaryTouch.position);
+                    currentHorizontalMovement = 0f;
+                }
+                break;
+
+            case TouchPhase.Moved:
+            case TouchPhase.Stationary:
+                if (isChargingJump && isGrounded)
+                {
+                    float screenCenterX = Screen.width * 0.5f;
+                    float xDiff = primaryTouch.position.x - screenCenterX;
+                    float threshold = 10f;
+
+                    if (xDiff > threshold)
+                        storedHorizontalInput = 1f;
+                    else if (xDiff < -threshold)
+                        storedHorizontalInput = -1f;
+                    else
+                        storedHorizontalInput = 0f;
+
+                    if (storedHorizontalInput != 0 && storedHorizontalInput * direction < 0)
+                    {
+                        transform.localScale = new Vector3(-transform.localScale.x, transform.localScale.y, transform.localScale.z);
+                        direction *= -1;
+                    }
+
+                    ContinueJumpCharge(primaryTouch.position);
+
+                    if (jumpForce >= maxJumpForce)
+                    {
+                        ExecuteJump();
+                    }
+                }
+                else if (isGrounded && !isChargingJump)
+                {
+                    if (touchXRatio < 0.3f)
+                    {
+                        currentHorizontalMovement = -1f;
+                    }
+                    else if (touchXRatio > 0.7f)
+                    {
+                        currentHorizontalMovement = 1f;
+                    }
+                    else
+                    {
+                        currentHorizontalMovement = 0f;
+                    }
+                }
+                break;
+
+            case TouchPhase.Ended:
+            case TouchPhase.Canceled:
+                if (isChargingJump)
+                {
+                    ExecuteJump();
+                }
+                isTouching = false;
+                currentHorizontalMovement = 0f;
+                break;
+        }
+
+        horizontalInput = currentHorizontalMovement;
+        HandleMobileMovement();
+    }
+
+    void StartJumpCharge(Vector2 position)
+    {
+        touchStartPos = position;
+        isChargingJump = true;
+        jumpForce = minJumpForce;
+        animator.SetTrigger(ANIM_JUMP_START);
+        animator.SetBool(ANIM_IS_WALKING, false);
+        animator.SetBool(ANIM_HIT, false);
+        storedHorizontalInput = 0f;
+        hasSwipedDirection = false;
+    }
+
+    void ContinueJumpCharge(Vector2 currentPos)
+    {
+        jumpForce += jumpChargeRate * Time.deltaTime * 1.5f;
+        jumpForce = Mathf.Clamp(jumpForce, minJumpForce, maxJumpForce);
+
+        if (rb != null)
+            rb.velocity = new Vector2(0f, rb.velocity.y);
+
+        if (bounceMat != null)
+        {
+            float r = Mathf.Clamp01((jumpForce - minJumpForce) / (maxJumpForce - minJumpForce));
+            bounceMat.bounciness = Mathf.Lerp(minBounce, maxBounce, r);
+            playerCollider.sharedMaterial = bounceMat;
+        }
+    }
+
+    void ExecuteJump()
+    {
+        isJumping = true;
+        animator.SetTrigger(ANIM_JUMP);
+
+        float r = Mathf.Clamp01((jumpForce - minJumpForce) / (maxJumpForce - minJumpForce));
+        float verticalVelocity = Mathf.Lerp(minJumpForce * verticalJumpMultiplier, maxJumpForce * verticalJumpMultiplier, r);
+        float horizontalVelocity = storedHorizontalInput * ((r < 0.5f)
+            ? Mathf.Lerp(0, baseHorizontalVelocity * horizontalJumpMultiplier, r / 0.5f)
+            : baseHorizontalVelocity * horizontalJumpMultiplier);
+
+        pendingJumpVelocity = new Vector2(horizontalVelocity, verticalVelocity);
+        jumpPending = true;
+
+        jumpForce = 0f;
+        isChargingJump = false;
+        arrowUp.SetActive(false);
+        arrowLeft.SetActive(false);
+        arrowRight.SetActive(false);
+    }
+
+    void HandleMobileMovement()
+    {
+        if (isGrounded && !isChargingJump)
+        {
+            Vector2 targetVelocity = new Vector2(horizontalInput * speed, rb.velocity.y);
+            rb.velocity = targetVelocity;
+            animator.SetBool(ANIM_IS_WALKING, Mathf.Abs(horizontalInput) > 0.1f);
+        }
+        else
+        {
+
+            animator.SetBool(ANIM_IS_WALKING, false);
+        }
+    }
+    #endregion
+
+    #region DEBUG VISUALIZATION
     // Debug and visualization using Gizmos.
     void OnDrawGizmos()
     {
@@ -400,4 +587,5 @@ public class PlayerController : MonoBehaviour
             prev = pos;
         }
     }
+    #endregion
 }
