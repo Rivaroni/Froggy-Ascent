@@ -9,6 +9,11 @@ public class CameraManager : MonoBehaviour
 
     [Header("Camera Settings")]
     [SerializeField] private float segmentHeight = 31f;
+    [SerializeField] private float uiBottomPadding = 2f; // Height of the UI control area
+    
+    [Header("Vertical Bounds")]
+    [SerializeField] private float topBoundOffset = 0f;
+    [SerializeField] private float bottomBoundOffset = 0f;
     
     [Header("Horizontal Bounds")]
     [SerializeField] private bool enforceHorizontalBounds = true;
@@ -18,6 +23,7 @@ public class CameraManager : MonoBehaviour
     private float cameraHalfHeight;
     private float cameraHalfWidth;
     private Vector3 currentCameraPosition;
+    private float effectiveViewHeight; // Height of the gameplay area excluding UI
 
     private void Start()
     {
@@ -36,9 +42,17 @@ public class CameraManager : MonoBehaviour
             return;
         }
 
+        // Calculate the effective view height (excluding UI padding)
         cameraHalfHeight = mainCam.orthographicSize;
+        effectiveViewHeight = cameraHalfHeight * 2;
+        
         cameraHalfWidth = cameraHalfHeight * mainCam.aspect;
-        currentCameraPosition = virtualCamera.transform.position;
+        
+        // Adjust initial camera position to account for UI padding
+        Vector3 initialPos = virtualCamera.transform.position;
+        initialPos.y += uiBottomPadding;
+        virtualCamera.transform.position = initialPos;
+        currentCameraPosition = initialPos;
     }
 
     private void Update()
@@ -57,8 +71,9 @@ public class CameraManager : MonoBehaviour
     {
         currentCameraPosition = virtualCamera.transform.position;
         
-        float topBoundary = currentCameraPosition.y + cameraHalfHeight;
-        float bottomBoundary = currentCameraPosition.y - cameraHalfHeight;
+        // Adjust boundaries to account for UI padding
+        float topBoundary = currentCameraPosition.y + cameraHalfHeight + topBoundOffset;
+        float bottomBoundary = (currentCameraPosition.y - cameraHalfHeight + uiBottomPadding) + bottomBoundOffset;
 
         #if UNITY_EDITOR
         DrawDebugBounds(topBoundary, bottomBoundary);
@@ -102,6 +117,13 @@ public class CameraManager : MonoBehaviour
         // Vertical bounds
         Debug.DrawLine(new Vector3(-10f, topBoundary, 0), new Vector3(10f, topBoundary, 0), Color.green);
         Debug.DrawLine(new Vector3(-10f, bottomBoundary, 0), new Vector3(10f, bottomBoundary, 0), Color.red);
+        
+        // UI padding boundary
+        Debug.DrawLine(
+            new Vector3(-10f, bottomBoundary - uiBottomPadding, 0),
+            new Vector3(10f, bottomBoundary - uiBottomPadding, 0),
+            Color.yellow
+        );
 
         // Horizontal bounds (if enabled)
         if (enforceHorizontalBounds)
