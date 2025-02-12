@@ -1,4 +1,6 @@
 using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
 [ExecuteAlways]
 public class PlayerController : MonoBehaviour
@@ -68,15 +70,14 @@ public class PlayerController : MonoBehaviour
     public float fillMinY = -89f;
     public float fillMaxY = 0f;
 
-    [Header("Mobile Controls")]
-    public float screenSplitRatio = 0.5f;
-    public float minSwipeDistance = 50f;
+    [Header("UI Controls")]
+    public Button leftButton;
+    public Button rightButton;
+    public Button jumpButton;
 
-    private Vector2 touchStartPos;
-    private bool isTouching = false;
-    private bool hasSwipedDirection = false;
-    private float currentHorizontalMovement = 0f;
-    public bool touchControls = false;
+    private bool isLeftPressed = false;
+    private bool isRightPressed = false;
+    private bool isJumpPressed = false;
 
     void Start()
     {
@@ -91,6 +92,7 @@ public class PlayerController : MonoBehaviour
         if (groundCheckPoint == null)
             groundCheckPoint = transform.Find("GroundCheck");
 
+        SetupButtonListeners();
         UpdateJumpArrowUI();
     }
 
@@ -100,9 +102,7 @@ public class PlayerController : MonoBehaviour
         FlipSprite();
 
         HandleKeyboardInput();
-
-        if(touchControls)
-            HandleTouchInput();
+        HandleButtonInput();
 
         if (isChargingJump)
         {
@@ -352,135 +352,117 @@ public class PlayerController : MonoBehaviour
     #region MOBILE CONTROLS
     // All mobile controls are handled here
 
-    void HandleTouchInput()
+    void SetupButtonListeners()
     {
-        if (Input.touchCount == 0)
+        if (leftButton != null)
         {
-            currentHorizontalMovement = 0f;
-            isTouching = false;
-            horizontalInput = 0f;
-            return;
+            EventTrigger leftTrigger = leftButton.gameObject.GetComponent<EventTrigger>();
+            if (leftTrigger == null)
+                leftTrigger = leftButton.gameObject.AddComponent<EventTrigger>();
+
+            var pointerDown = new EventTrigger.Entry { eventID = EventTriggerType.PointerDown };
+            pointerDown.callback.AddListener((data) => { isLeftPressed = true; });
+            leftTrigger.triggers.Add(pointerDown);
+
+            var pointerUp = new EventTrigger.Entry { eventID = EventTriggerType.PointerUp };
+            pointerUp.callback.AddListener((data) => { isLeftPressed = false; });
+            leftTrigger.triggers.Add(pointerUp);
         }
 
-        Touch primaryTouch = Input.GetTouch(0);
-        float touchXRatio = primaryTouch.position.x / Screen.width;
-
-        switch (primaryTouch.phase)
+        if (rightButton != null)
         {
-            case TouchPhase.Began:
-                isTouching = true;
-                if (!isChargingJump && isGrounded)
-                {
-                    if (touchXRatio < 0.3f)
-                    {
-                        currentHorizontalMovement = -1f;
-                    }
-                    else if (touchXRatio > 0.7f)
-                    {
-                        currentHorizontalMovement = 1f;
-                    }
-                    else
-                    {
-                        StartJumpCharge(primaryTouch.position);
-                        currentHorizontalMovement = 0f;
-                    }
-                }
-                else if (touchXRatio >= 0.3f && touchXRatio <= 0.7f && isGrounded)
-                {
-                    StartJumpCharge(primaryTouch.position);
-                    currentHorizontalMovement = 0f;
-                }
-                break;
+            EventTrigger rightTrigger = rightButton.gameObject.GetComponent<EventTrigger>();
+            if (rightTrigger == null)
+                rightTrigger = rightButton.gameObject.AddComponent<EventTrigger>();
 
-            case TouchPhase.Moved:
-            case TouchPhase.Stationary:
-                if (isChargingJump && isGrounded)
-                {
-                    float xDiff = primaryTouch.position.x - touchStartPos.x;
-                    float threshold = minSwipeDistance;
+            var pointerDown = new EventTrigger.Entry { eventID = EventTriggerType.PointerDown };
+            pointerDown.callback.AddListener((data) => { isRightPressed = true; });
+            rightTrigger.triggers.Add(pointerDown);
 
-                    if (xDiff > threshold)
-                        storedHorizontalInput = 1f;
-                    else if (xDiff < -threshold)
-                        storedHorizontalInput = -1f;
-                    else
-                        storedHorizontalInput = 0f;
-
-                    if (storedHorizontalInput != 0 && storedHorizontalInput * direction < 0)
-                    {
-                        transform.localScale = new Vector3(-transform.localScale.x, transform.localScale.y, transform.localScale.z);
-                        direction *= -1;
-                    }
-
-                    ContinueJumpCharge(primaryTouch.position);
-
-                    if (jumpForce >= maxJumpForce)
-                    {
-                        ExecuteJump();
-                    }
-                }
-                else if (isGrounded && !isChargingJump)
-                {
-                    if (touchXRatio < 0.3f)
-                    {
-                        currentHorizontalMovement = -1f;
-                    }
-                    else if (touchXRatio > 0.7f)
-                    {
-                        currentHorizontalMovement = 1f;
-                    }
-                    else
-                    {
-                        currentHorizontalMovement = 0f;
-                    }
-                }
-                break;
-
-            case TouchPhase.Ended:
-            case TouchPhase.Canceled:
-                if (isChargingJump)
-                {
-                    ExecuteJump();
-                }
-                isTouching = false;
-                currentHorizontalMovement = 0f;
-                break;
+            var pointerUp = new EventTrigger.Entry { eventID = EventTriggerType.PointerUp };
+            pointerUp.callback.AddListener((data) => { isRightPressed = false; });
+            rightTrigger.triggers.Add(pointerUp);
         }
 
-        horizontalInput = currentHorizontalMovement;
-        HandleMobileMovement();
+        if (jumpButton != null)
+        {
+            EventTrigger jumpTrigger = jumpButton.gameObject.GetComponent<EventTrigger>();
+            if (jumpTrigger == null)
+                jumpTrigger = jumpButton.gameObject.AddComponent<EventTrigger>();
+
+            var pointerDown = new EventTrigger.Entry { eventID = EventTriggerType.PointerDown };
+            pointerDown.callback.AddListener((data) => { StartJumpCharge(); });
+            jumpTrigger.triggers.Add(pointerDown);
+
+            var pointerUp = new EventTrigger.Entry { eventID = EventTriggerType.PointerUp };
+            pointerUp.callback.AddListener((data) => { ExecuteJump(); });
+            jumpTrigger.triggers.Add(pointerUp);
+        }
     }
 
-    void StartJumpCharge(Vector2 position)
+
+      void HandleButtonInput()
     {
-        touchStartPos = position;
+        horizontalInput = 0f;
+        if (isLeftPressed) horizontalInput -= 1f;
+        if (isRightPressed) horizontalInput += 1f;
+
+        if (jumpForce == 0f && isGrounded && !isChargingJump)
+        {
+            Vector2 targetVelocity = new Vector2(horizontalInput * speed, rb.velocity.y);
+            rb.velocity = Vector2.SmoothDamp(rb.velocity, targetVelocity, ref currentVelocity, movementSmoothing);
+            animator.SetBool(ANIM_IS_WALKING, Mathf.Abs(horizontalInput) > 0.1f);
+        }
+        else
+        {
+            animator.SetBool(ANIM_IS_WALKING, false);
+        }
+
+        if (isChargingJump && isGrounded)
+        {
+            jumpForce += jumpChargeRate * Time.deltaTime;
+            jumpForce = Mathf.Clamp(jumpForce, minJumpForce, maxJumpForce);
+            storedHorizontalInput = horizontalInput;
+
+            if (storedHorizontalInput != 0 && storedHorizontalInput * direction < 0)
+            {
+                transform.localScale = new Vector3(-transform.localScale.x, transform.localScale.y, transform.localScale.z);
+                direction *= -1;
+            }
+
+            if (rb != null)
+                rb.velocity = new Vector2(0f, rb.velocity.y);
+
+            if (bounceMat != null)
+            {
+                float r = Mathf.Clamp01((jumpForce - minJumpForce) / (maxJumpForce - minJumpForce));
+                bounceMat.bounciness = Mathf.Lerp(minBounce, maxBounce, r);
+                playerCollider.sharedMaterial = bounceMat;
+            }
+
+            if (jumpForce >= maxJumpForce)
+            {
+                ExecuteJump();
+            }
+        }
+    }
+
+    void StartJumpCharge()
+    {
+        if (!isGrounded) return;
+
         isChargingJump = true;
         jumpForce = minJumpForce;
         animator.SetTrigger(ANIM_JUMP_START);
         animator.SetBool(ANIM_IS_WALKING, false);
         animator.SetBool(ANIM_HIT, false);
-        storedHorizontalInput = 0f;
-        hasSwipedDirection = false;
-    }
-
-    void ContinueJumpCharge(Vector2 currentPos)
-    {
-        jumpForce += jumpChargeRate * Time.deltaTime;
-        jumpForce = Mathf.Clamp(jumpForce, minJumpForce, maxJumpForce);
-
-        if (rb != null)
-            rb.velocity = new Vector2(0f, rb.velocity.y);
-
-        if (bounceMat != null)
-        {
-            float r = Mathf.Clamp01((jumpForce - minJumpForce) / (maxJumpForce - minJumpForce));
-            bounceMat.bounciness = Mathf.Lerp(minBounce, maxBounce, r);
-            playerCollider.sharedMaterial = bounceMat;
-        }
+        storedHorizontalInput = horizontalInput;
     }
 
     void ExecuteJump()
     {
+        if (!isChargingJump) return;
+
         isJumping = true;
         animator.SetTrigger(ANIM_JUMP);
 
@@ -498,21 +480,6 @@ public class PlayerController : MonoBehaviour
         arrowUp.SetActive(false);
         arrowLeft.SetActive(false);
         arrowRight.SetActive(false);
-    }
-
-    void HandleMobileMovement()
-    {
-        if (isGrounded && !isChargingJump)
-        {
-            Vector2 targetVelocity = new Vector2(horizontalInput * speed, rb.velocity.y);
-            rb.velocity = targetVelocity;
-            animator.SetBool(ANIM_IS_WALKING, Mathf.Abs(horizontalInput) > 0.1f);
-        }
-        else
-        {
-
-            animator.SetBool(ANIM_IS_WALKING, false);
-        }
     }
     #endregion
 
