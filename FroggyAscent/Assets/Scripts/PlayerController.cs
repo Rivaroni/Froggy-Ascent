@@ -77,7 +77,7 @@ public class PlayerController : MonoBehaviour
 
     private bool isLeftPressed = false;
     private bool isRightPressed = false;
-    private bool isJumpPressed = false;
+    //private bool isJumpPressed = false;
 
     public bool debugControls = false;
 
