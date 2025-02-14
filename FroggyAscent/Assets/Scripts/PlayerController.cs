@@ -274,12 +274,10 @@ public class PlayerController : MonoBehaviour
 void OnCollisionEnter2D(Collision2D collision)
 {
 
-        // If we're using bounce material and colliding with non-ground objects
-
         Debug.Log("Bounce collision detected - Playing hit animation");
         animator.SetBool(ANIM_HIT, true);
         animator.SetBool(ANIM_IS_WALKING, false);
-    // Check if the collision is with ground layer
+
     if (((1 << collision.gameObject.layer) & groundLayer) != 0 && playerCollider.sharedMaterial != bounceMat)
     {
         Debug.Log("Ground collision detected - Switching to normal material");
@@ -326,7 +324,6 @@ void OnCollisionEnter2D(Collision2D collision)
         Collider2D hit = Physics2D.OverlapBox(boxCenter, groundCheckBoxSize, 0f, groundLayer);
         isGrounded = (hit != null);
 
-        // Immediately switch to normal material if we detect ground below
         if (rb.velocity.y < 0)
         {
             bool groundBelow = CheckGroundBelow();
@@ -357,7 +354,6 @@ void OnCollisionEnter2D(Collision2D collision)
     {
         if (normalMat != null && playerCollider.sharedMaterial != normalMat)
         {
-//            Debug.Log("Switching to normal material");
             playerCollider.sharedMaterial = normalMat;
         }
     }
@@ -366,9 +362,8 @@ void OnCollisionEnter2D(Collision2D collision)
     {
         if (bounceMat != null && playerCollider.sharedMaterial != bounceMat)
         {
-           // Debug.Log("Switching to bounce material");
             playerCollider.sharedMaterial = bounceMat;
-            //animator.SetBool("Hit", true);
+
         }
     }
     #endregion

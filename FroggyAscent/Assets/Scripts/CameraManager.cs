@@ -17,8 +17,8 @@ public class CameraManager : MonoBehaviour
     
     [Header("Fixed World Bounds")]
     [SerializeField] private bool enforceHorizontalBounds = true;
-    [SerializeField] private float leftWorldBound = -10f;  // New: Left world boundary
-    [SerializeField] private float rightWorldBound = 10f;  // New: Right world boundary
+    [SerializeField] private float leftWorldBound = -10f;
+    [SerializeField] private float rightWorldBound = 10f;
     
     private Camera mainCam;
     private float cameraHalfHeight;
