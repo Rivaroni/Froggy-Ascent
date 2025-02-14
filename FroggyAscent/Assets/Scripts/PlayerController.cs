@@ -79,6 +79,8 @@ public class PlayerController : MonoBehaviour
     private bool isRightPressed = false;
     private bool isJumpPressed = false;
 
+    public bool debugControls = false;
+
     void Start()
     {
         rb = GetComponent<Rigidbody2D>();
@@ -102,7 +104,8 @@ public class PlayerController : MonoBehaviour
         FlipSprite();
 
         HandleKeyboardInput();
-        HandleButtonInput();
+        if(!debugControls)
+            HandleButtonInput();
 
         if (isChargingJump)
         {
@@ -117,6 +120,12 @@ public class PlayerController : MonoBehaviour
             rb.velocity = pendingJumpVelocity;
             jumpPending = false;
         }
+
+
+        if(!CheckGroundBelow())
+            SwitchToBounceMaterial();
+        else
+            SwitchToNormalMaterial();
     }
 
     #region KEYBOARD CONTROLS
@@ -262,16 +271,26 @@ public class PlayerController : MonoBehaviour
 
     #region GROUND AND COLLISION DETECTION
 
-    void OnCollisionEnter2D(Collision2D collision)
+void OnCollisionEnter2D(Collision2D collision)
+{
+
+        // If we're using bounce material and colliding with non-ground objects
+
+        Debug.Log("Bounce collision detected - Playing hit animation");
+        animator.SetBool(ANIM_HIT, true);
+        animator.SetBool(ANIM_IS_WALKING, false);
+    // Check if the collision is with ground layer
+    if (((1 << collision.gameObject.layer) & groundLayer) != 0 && playerCollider.sharedMaterial != bounceMat)
     {
-        if (!isGrounded && isJumping)
-        {
-            if (bounceMat != null)
-                playerCollider.sharedMaterial = bounceMat;
-            animator.SetBool(ANIM_HIT, true);
-            animator.SetBool(ANIM_IS_WALKING, false);
-        }
+        Debug.Log("Ground collision detected - Switching to normal material");
+        SwitchToNormalMaterial();
+        animator.SetBool(ANIM_HIT, false);
+        return;
     }
+
+
+}
+
 
     private bool CheckGroundBelow()
     {
@@ -290,6 +309,7 @@ public class PlayerController : MonoBehaviour
                 float upwardDotProduct = Vector2.Dot(hit.normal, Vector2.up);
                 if (upwardDotProduct > 0.7f)
                 {
+                    SwitchToNormalMaterial();
                     return true;
                 }
             }
@@ -297,7 +317,7 @@ public class PlayerController : MonoBehaviour
         return false;
     }
 
-    void CheckGrounded()
+        void CheckGrounded()
     {
         bool wasGrounded = isGrounded;
         animator.SetBool(ANIM_GROUNDED, isGrounded);
@@ -306,18 +326,19 @@ public class PlayerController : MonoBehaviour
         Collider2D hit = Physics2D.OverlapBox(boxCenter, groundCheckBoxSize, 0f, groundLayer);
         isGrounded = (hit != null);
 
+        // Immediately switch to normal material if we detect ground below
         if (rb.velocity.y < 0)
         {
-            if (isGrounded)
+            bool groundBelow = CheckGroundBelow();
+            if (groundBelow || isGrounded)
             {
                 SwitchToNormalMaterial();
                 return;
             }
-            bool groundBelow = CheckGroundBelow();
-            if (groundBelow)
-                SwitchToNormalMaterial();
             else if (!isGrounded && isJumping)
+            {
                 SwitchToBounceMaterial();
+            }
         }
 
         if (isGrounded && !wasGrounded)
@@ -331,10 +352,12 @@ public class PlayerController : MonoBehaviour
         }
     }
 
+   
     private void SwitchToNormalMaterial()
     {
         if (normalMat != null && playerCollider.sharedMaterial != normalMat)
         {
+//            Debug.Log("Switching to normal material");
             playerCollider.sharedMaterial = normalMat;
         }
     }
@@ -343,8 +366,9 @@ public class PlayerController : MonoBehaviour
     {
         if (bounceMat != null && playerCollider.sharedMaterial != bounceMat)
         {
+           // Debug.Log("Switching to bounce material");
             playerCollider.sharedMaterial = bounceMat;
-            animator.SetBool("Hit", true);
+            //animator.SetBool("Hit", true);
         }
     }
     #endregion
