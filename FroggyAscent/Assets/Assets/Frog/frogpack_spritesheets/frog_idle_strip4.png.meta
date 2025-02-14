@@ -152,12 +152,12 @@ TextureImporter:
       name: frog_idle_strip4_0
       rect:
         serializedVersion: 2
-        x: 14
-        y: 9
-        width: 11
+        x: 13
+        y: 10
+        width: 13
         height: 9
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
@@ -173,12 +173,12 @@ TextureImporter:
       name: frog_idle_strip4_1
       rect:
         serializedVersion: 2
-        x: 64
-        y: 9
-        width: 11
+        x: 63
+        y: 10
+        width: 13
         height: 10
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
@@ -194,12 +194,12 @@ TextureImporter:
       name: frog_idle_strip4_2
       rect:
         serializedVersion: 2
-        x: 114
-        y: 9
-        width: 11
+        x: 113
+        y: 10
+        width: 13
         height: 11
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
@@ -215,12 +215,12 @@ TextureImporter:
       name: frog_idle_strip4_3
       rect:
         serializedVersion: 2
-        x: 164
-        y: 9
-        width: 11
+        x: 163
+        y: 10
+        width: 13
         height: 11
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
