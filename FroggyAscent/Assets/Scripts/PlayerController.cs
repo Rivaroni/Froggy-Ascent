@@ -77,7 +77,6 @@ public class PlayerController : MonoBehaviour
 
     private bool isLeftPressed = false;
     private bool isRightPressed = false;
-    //private bool isJumpPressed = false;
 
     [Header("Slope Settings")]
     public PhysicsMaterial2D slopeMat; 
@@ -91,6 +90,9 @@ public class PlayerController : MonoBehaviour
     private float bufferedHorizontalInput = 0f;
     private float inputBufferTimer = 0f;
     public float inputBufferDuration = 0.2f;
+
+    [Header("Falling Settings")]
+    public float maxFallSpeed = -20f;
 
     void Start()
     {
@@ -126,6 +128,11 @@ public class PlayerController : MonoBehaviour
 
     void FixedUpdate()
     {
+        if (rb.velocity.y < maxFallSpeed)
+        {
+            rb.velocity = new Vector2(rb.velocity.x, maxFallSpeed);
+        }
+
         if (jumpPending)
         {
             rb.velocity = pendingJumpVelocity;
