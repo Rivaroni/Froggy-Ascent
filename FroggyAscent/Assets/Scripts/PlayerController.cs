@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
+using System.Collections;
 
 [ExecuteAlways]
 public class PlayerController : MonoBehaviour
@@ -26,6 +27,9 @@ public class PlayerController : MonoBehaviour
     public Transform groundCheckPoint;
     public PhysicsMaterial2D bounceMat;
     public PhysicsMaterial2D normalMat;
+    public PhysicsMaterial2D iceMaterial;
+    public float iceForce = 0.1f;
+    public float iceSlipDuration = 1f;
     public float movementSmoothing = 0.05f;
 
     public Vector2 groundCheckBoxSize = new Vector2(1f, 0.1f);
@@ -79,7 +83,7 @@ public class PlayerController : MonoBehaviour
     private bool isRightPressed = false;
 
     [Header("Slope Settings")]
-    public PhysicsMaterial2D slopeMat; 
+    public PhysicsMaterial2D slopeMat;
     public float slopeThreshold = 0.95f;
     public float slopeSlideForce = 10f;
     public bool onSlope = false;
@@ -117,7 +121,7 @@ public class PlayerController : MonoBehaviour
         FlipSprite();
 
         HandleKeyboardInput();
-        if(!debugControls)
+        if (!debugControls)
             HandleButtonInput();
 
         if (isChargingJump)
@@ -139,7 +143,7 @@ public class PlayerController : MonoBehaviour
             jumpPending = false;
         }
 
-        if(!CheckGroundBelow())
+        if (!CheckGroundBelow())
             SwitchToBounceMaterial();
         else
             SwitchToNormalMaterial();
@@ -162,7 +166,7 @@ public class PlayerController : MonoBehaviour
             animator.SetBool(ANIM_IS_WALKING, false);
             return;
         }
-        
+
         if (jumpForce == 0f && isGrounded && !isChargingJump)
         {
             horizontalInput = Input.GetAxisRaw("Horizontal");
@@ -217,8 +221,8 @@ public class PlayerController : MonoBehaviour
             if (!Mathf.Approximately(currentInput, 0f))
             {
                 bufferedHorizontalInput = currentInput;
-                inputBufferTimer = inputBufferDuration;  
-                storedHorizontalInput = currentInput;   
+                inputBufferTimer = inputBufferDuration;
+                storedHorizontalInput = currentInput;
                 if (currentInput * direction < 0)
                 {
                     transform.localScale = new Vector3(-transform.localScale.x, transform.localScale.y, transform.localScale.z);
@@ -306,6 +310,9 @@ public class PlayerController : MonoBehaviour
 
     void FlipSprite()
     {
+        if (!isGrounded)
+            return;
+
         float effectiveInput = isChargingJump ? storedHorizontalInput : horizontalInput;
         if (Mathf.Abs(effectiveInput) > 0.1f && effectiveInput * direction < 0)
         {
@@ -325,6 +332,24 @@ public class PlayerController : MonoBehaviour
     void OnCollisionEnter2D(Collision2D collision)
     {
 
+        if (collision.gameObject.CompareTag("Slippery"))
+        {
+            if (iceMaterial != null)
+                playerCollider.sharedMaterial = iceMaterial;
+            
+            StartCoroutine(ResetMaterialAfterIce());
+        }
+        else
+        {
+            if (normalMat != null)
+                playerCollider.sharedMaterial = normalMat;
+        }
+
+        if (collision.gameObject.CompareTag("MovingPlatform"))
+        {
+            transform.parent = collision.transform;
+        }
+
         if (collision.gameObject.CompareTag("Slope"))
         {
             CancelJumpCharge();
@@ -342,54 +367,69 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-void OnCollisionStay2D(Collision2D collision)
-{
-    UnityEngine.Tilemaps.Tilemap tilemap = collision.gameObject.GetComponent<UnityEngine.Tilemaps.Tilemap>();
-
-    if (collision.gameObject.CompareTag("Slope"))
+    void OnCollisionStay2D(Collision2D collision)
     {
+        UnityEngine.Tilemaps.Tilemap tilemap = collision.gameObject.GetComponent<UnityEngine.Tilemaps.Tilemap>();
 
-        CancelJumpCharge();
-        onSlope = true;
-        if (slopeMat != null && playerCollider.sharedMaterial != slopeMat)
+        if (collision.gameObject.CompareTag("Slope"))
         {
-            playerCollider.sharedMaterial = slopeMat;
-        }
-        foreach (ContactPoint2D contact in collision.contacts)
-        {
-            Vector2 slopeTangent = new Vector2(contact.normal.y, -contact.normal.x);
-            if (Vector2.Dot(slopeTangent, Physics2D.gravity) < 0)
-                slopeTangent = -slopeTangent;
-            rb.AddForce(slopeTangent * slopeSlideForce, ForceMode2D.Force);
-        }
-        animator.ResetTrigger(ANIM_JUMP_START);
-        return;
-    }
-    
-    onSlope = false;
-    foreach (ContactPoint2D contact in collision.contacts)
-    {
-        if (contact.normal.y < slopeThreshold && contact.normal.y > 0.5f)
-        {
+
+            CancelJumpCharge();
             onSlope = true;
-            CancelJumpCharge(); 
             if (slopeMat != null && playerCollider.sharedMaterial != slopeMat)
             {
                 playerCollider.sharedMaterial = slopeMat;
             }
-            Vector2 slopeTangent = new Vector2(contact.normal.y, -contact.normal.x);
-            if (Vector2.Dot(slopeTangent, Physics2D.gravity) < 0)
-                slopeTangent = -slopeTangent;
-            rb.AddForce(slopeTangent * slopeSlideForce, ForceMode2D.Force);
-            break;
+            foreach (ContactPoint2D contact in collision.contacts)
+            {
+                Vector2 slopeTangent = new Vector2(contact.normal.y, -contact.normal.x);
+                if (Vector2.Dot(slopeTangent, Physics2D.gravity) < 0)
+                    slopeTangent = -slopeTangent;
+                rb.AddForce(slopeTangent * slopeSlideForce, ForceMode2D.Force);
+            }
+            animator.ResetTrigger(ANIM_JUMP_START);
+            return;
+        }
+
+        onSlope = false;
+        foreach (ContactPoint2D contact in collision.contacts)
+        {
+            if (contact.normal.y < slopeThreshold && contact.normal.y > 0.5f)
+            {
+                onSlope = true;
+                CancelJumpCharge();
+                if (slopeMat != null && playerCollider.sharedMaterial != slopeMat)
+                {
+                    playerCollider.sharedMaterial = slopeMat;
+                }
+                Vector2 slopeTangent = new Vector2(contact.normal.y, -contact.normal.x);
+                if (Vector2.Dot(slopeTangent, Physics2D.gravity) < 0)
+                    slopeTangent = -slopeTangent;
+                rb.AddForce(slopeTangent * slopeSlideForce, ForceMode2D.Force);
+                break;
+            }
+        }
+
+        if (!onSlope && normalMat != null && playerCollider.sharedMaterial != normalMat)
+        {
+            playerCollider.sharedMaterial = normalMat;
         }
     }
-    
-    if (!onSlope && normalMat != null && playerCollider.sharedMaterial != normalMat)
+
+    void OnCollisionExit2D(Collision2D collision)
     {
-        playerCollider.sharedMaterial = normalMat;
+        if (collision.gameObject.CompareTag("MovingPlatform"))
+        {
+            transform.parent = null;
+        }
+
+        if (collision.gameObject.CompareTag("Slippery"))
+        {
+            if (normalMat != null)
+                playerCollider.sharedMaterial = normalMat;
+        }
+
     }
-}
 
 
     private bool CheckGroundBelow()
@@ -420,21 +460,21 @@ void OnCollisionStay2D(Collision2D collision)
     void CheckGrounded()
     {
         bool wasGrounded = isGrounded;
-    
+
         Vector2 boxCenter = (Vector2)transform.position + groundCheckBoxOffset;
         Collider2D hit = Physics2D.OverlapBox(boxCenter, groundCheckBoxSize, 0f, groundLayer);
-    
+
         if (hit != null && hit.gameObject.CompareTag("Slope"))
         {
             isGrounded = false;
-            onSlope = true; 
+            onSlope = true;
         }
         else
         {
             isGrounded = (hit != null);
         }
 
-        if(isGrounded && !isChargingJump)
+        if (isGrounded && !isChargingJump)
         {
             animator.ResetTrigger("CancelJumpCharge");
         }
@@ -471,7 +511,7 @@ void OnCollisionStay2D(Collision2D collision)
 
         animator.SetBool(ANIM_GROUNDED, isGrounded);
     }
-   
+
     private void SwitchToNormalMaterial()
     {
         if (normalMat != null && playerCollider.sharedMaterial != normalMat)
@@ -487,6 +527,16 @@ void OnCollisionStay2D(Collision2D collision)
             playerCollider.sharedMaterial = bounceMat;
         }
     }
+
+    private IEnumerator ResetMaterialAfterIce()
+{
+    yield return new WaitForSeconds(iceSlipDuration);
+    
+    if (playerCollider.sharedMaterial == iceMaterial && normalMat != null)
+    {
+        playerCollider.sharedMaterial = normalMat;
+    }
+}
     #endregion
 
     #region MOBILE CONTROLS
