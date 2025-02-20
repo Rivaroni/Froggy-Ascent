@@ -32,11 +32,16 @@ public class PlayerController : MonoBehaviour
     private bool isOnIce = false;
     public float iceAcceleration = 2f;
     public float iceDeceleration = 0.2f;
+    public float minIceDeceleration = 0.5f;
+    public float maxIceDeceleration = 5f;
     public float maxIceSpeed = 12f;
     public float iceTurnControl = 0.3f;
     private Vector2 iceVelocity;
     private bool wasOnIce;
     private float normalMatOGFriction;
+    public float walkingSpeedThreshold = 2f;
+    private bool justLandedOnIce = false;
+
 
 
     public float movementSmoothing = 0.05f;
@@ -177,41 +182,74 @@ public class PlayerController : MonoBehaviour
 
     }
 
-    void HandleIcePhysics()
+void HandleIcePhysics()
+{
+    float moveInput = horizontalInput;
+
+    if (isChargingJump)
     {
-        float moveInput = horizontalInput;
+        isOnIce = false;
+        return;
+    }
 
-        if(isChargingJump){
-            isOnIce = false;
-        }
+    if (!wasOnIce)
+    {
+        // When first landing on ice, store the current velocity.
+        iceVelocity = rb.velocity;
+        
+        // Optionally adjust maxIceSpeed based on momentum.
+        float initialMomentum = Mathf.Abs(rb.velocity.x);
+        maxIceSpeed = Mathf.Max(maxIceSpeed, initialMomentum * 1.2f);
+    }
 
-        if (!wasOnIce)
+    if (Mathf.Abs(moveInput) > 0.1f)
+    {
+        // When the player is actively moving, accelerate normally.
+        float currentSpeedRatio = Mathf.Abs(iceVelocity.x) / maxIceSpeed;
+        float dynamicAcceleration = iceAcceleration * (1f - currentSpeedRatio * 0.5f);
+        float acceleration = moveInput * dynamicAcceleration * Time.fixedDeltaTime;
+
+        // Make turning harder at higher speeds.
+        if (Mathf.Sign(moveInput) != Mathf.Sign(iceVelocity.x))
         {
-            iceVelocity = rb.velocity;
+            float speedBasedTurnControl = iceTurnControl / (1f + Mathf.Abs(iceVelocity.x) * 0.2f);
+            acceleration *= speedBasedTurnControl;
         }
-
-        if (Mathf.Abs(moveInput) > 0.1f)
+        iceVelocity.x += acceleration;
+        
+        // If the player provides input, cancel any "just landed" state.
+        justLandedOnIce = false;
+    }
+    else
+    {
+        if (justLandedOnIce)
         {
-            float acceleration = moveInput * iceAcceleration * Time.fixedDeltaTime;
-            
-            if (Mathf.Sign(moveInput) != Mathf.Sign(iceVelocity.x))
+            // On landing, quickly decelerate the player to 0.
+            iceVelocity.x = Mathf.MoveTowards(iceVelocity.x, 0, maxIceDeceleration * Time.fixedDeltaTime);
+            if (Mathf.Abs(iceVelocity.x) < 0.01f)
             {
-                acceleration *= iceTurnControl;
+                iceVelocity.x = 0;
+                justLandedOnIce = false;
             }
-            
-            iceVelocity.x += acceleration;
         }
         else
         {
-            iceVelocity.x = Mathf.MoveTowards(iceVelocity.x, 0, iceDeceleration * Time.fixedDeltaTime);
+            // When walking on ice with no input, apply a low deceleration (e.g., 0.5)
+            float walkingDeceleration = 0.1f;
+            iceVelocity.x = Mathf.MoveTowards(iceVelocity.x, 0, walkingDeceleration * Time.fixedDeltaTime);
         }
-
-        iceVelocity.x = Mathf.Clamp(iceVelocity.x, -maxIceSpeed, maxIceSpeed);
-        
-        iceVelocity.y = rb.velocity.y;
-        
-        rb.velocity = iceVelocity;
     }
+
+    // Clamp horizontal velocity so it never exceeds maxIceSpeed.
+    iceVelocity.x = Mathf.Clamp(iceVelocity.x, -maxIceSpeed, maxIceSpeed);
+    
+    // Maintain vertical velocity.
+    iceVelocity.y = rb.velocity.y;
+    rb.velocity = iceVelocity;
+}
+
+
+
 
     #region KEYBOARD CONTROLS
     // Keyboard controls are handled here
@@ -420,6 +458,7 @@ public class PlayerController : MonoBehaviour
         if (collision.gameObject.CompareTag("Slippery"))
         {
             isOnIce = true;
+            justLandedOnIce = true; 
         }
         if (collision.gameObject.CompareTag("MovingPlatform"))
         {
@@ -467,30 +506,6 @@ public class PlayerController : MonoBehaviour
             animator.ResetTrigger(ANIM_JUMP_START);
             return;
         }
-
-        onSlope = false;
-        foreach (ContactPoint2D contact in collision.contacts)
-        {
-            if (contact.normal.y < slopeThreshold && contact.normal.y > 0.5f)
-            {
-                onSlope = true;
-                CancelJumpCharge();
-                if (slopeMat != null && playerCollider.sharedMaterial != slopeMat)
-                {
-                    playerCollider.sharedMaterial = slopeMat;
-                }
-                Vector2 slopeTangent = new Vector2(contact.normal.y, -contact.normal.x);
-                if (Vector2.Dot(slopeTangent, Physics2D.gravity) < 0)
-                    slopeTangent = -slopeTangent;
-                rb.AddForce(slopeTangent * slopeSlideForce, ForceMode2D.Force);
-                break;
-            }
-        }
-
-        if (!onSlope && normalMat != null && playerCollider.sharedMaterial != normalMat)
-        {
-            playerCollider.sharedMaterial = normalMat;
-        }
     }
 
     void OnCollisionExit2D(Collision2D collision)
@@ -503,6 +518,7 @@ public class PlayerController : MonoBehaviour
         if (collision.gameObject.CompareTag("Slippery"))
         {
             isOnIce = false;
+            justLandedOnIce = false;
         }
 
     }
@@ -549,6 +565,7 @@ public class PlayerController : MonoBehaviour
         else
         {
             isGrounded = (hit != null);
+            onSlope = false;
         }
 
         if (isGrounded && !isChargingJump)
@@ -747,6 +764,7 @@ public class PlayerController : MonoBehaviour
             return;
 
         isChargingJump = true;
+        isOnIce = false;
         jumpForce = minJumpForce;
         animator.SetTrigger(ANIM_JUMP_START);
         animator.SetBool(ANIM_IS_WALKING, false);
