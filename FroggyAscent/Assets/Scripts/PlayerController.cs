@@ -26,6 +26,7 @@ public class PlayerController : MonoBehaviour
     public LayerMask groundLayer;
     public Transform groundCheckPoint;
     public PhysicsMaterial2D bounceMat;
+    public float maxBounceHorizontalVelocity = 10f;
     public PhysicsMaterial2D normalMat;
 
     [Header("Ice Physics Settings")]
@@ -173,9 +174,13 @@ public class PlayerController : MonoBehaviour
                 SwitchToBounceMaterial();
             else
                 SwitchToNormalMaterial();
+
+
+            rb.velocity = new Vector2(Mathf.Clamp(rb.velocity.x, -maxBounceHorizontalVelocity, maxBounceHorizontalVelocity), rb.velocity.y);
         }
 
         wasOnIce = isOnIce;
+
     }
 
     void HandleIcePhysics()
@@ -195,16 +200,24 @@ public class PlayerController : MonoBehaviour
         }
         else if (Mathf.Abs(moveInput) > 0.1f)
         {
-            float currentSpeedRatio = Mathf.Abs(iceVelocity.x) / maxIceSpeed;
-            float dynamicAcceleration = iceAcceleration * (1f - currentSpeedRatio * 0.5f);
-            float acceleration = moveInput * dynamicAcceleration * Time.fixedDeltaTime;
-            if (Mathf.Sign(moveInput) != Mathf.Sign(iceVelocity.x))
+            if (justLandedOnIce && Mathf.Abs(iceVelocity.x) > 0.2f)
             {
-                float speedBasedTurnControl = iceTurnControl / (1f + Mathf.Abs(iceVelocity.x) * 0.2f);
-                acceleration *= speedBasedTurnControl;
+
+                iceVelocity.x = Mathf.MoveTowards(iceVelocity.x, 0, maxIceDeceleration * Time.fixedDeltaTime);
             }
-            iceVelocity.x += acceleration;
-            justLandedOnIce = false;
+            else
+            {
+                justLandedOnIce = false;
+                float currentSpeedRatio = Mathf.Abs(iceVelocity.x) / maxIceSpeed;
+                float dynamicAcceleration = iceAcceleration * (1f - Mathf.Clamp01(currentSpeedRatio * 0.5f));
+                float acceleration = moveInput * dynamicAcceleration * Time.fixedDeltaTime;
+                if (Mathf.Sign(moveInput) != Mathf.Sign(iceVelocity.x))
+                {
+                    float speedBasedTurnControl = iceTurnControl / (1f + Mathf.Abs(iceVelocity.x) * 0.2f);
+                    acceleration *= speedBasedTurnControl;
+                }
+                iceVelocity.x += acceleration;
+            }
         }
         else
         {
@@ -444,13 +457,13 @@ public class PlayerController : MonoBehaviour
             CancelJumpCharge();
         }
 
-        Debug.Log("Bounce collision detected - Playing hit animation");
+       // Debug.Log("Bounce collision detected - Playing hit animation");
         animator.SetBool(ANIM_HIT, true);
         animator.SetBool(ANIM_IS_WALKING, false);
 
         if (((1 << collision.gameObject.layer) & groundLayer) != 0 && !isOnIce && playerCollider.sharedMaterial != bounceMat)
         {
-            Debug.Log("Ground collision detected - Switching to normal material");
+//            Debug.Log("Ground collision detected - Switching to normal material");
             SwitchToNormalMaterial();
             animator.SetBool(ANIM_HIT, false);
             return;
@@ -580,6 +593,10 @@ public class PlayerController : MonoBehaviour
             animator.SetBool(ANIM_HIT, false);
             if (bounceMat != null)
                 bounceMat.bounciness = minBounce;
+
+            storedHorizontalInput = 0f;
+            bufferedHorizontalInput = 0f;
+            inputBufferTimer = 0f;
         }
 
         animator.SetBool(ANIM_GROUNDED, isGrounded);
@@ -592,7 +609,7 @@ public class PlayerController : MonoBehaviour
         if (normalMat != null && playerCollider.sharedMaterial != normalMat)
         {
             playerCollider.sharedMaterial = normalMat;
-            Debug.Log("Switched to normal material");
+//            Debug.Log("Switched to normal material");
         }
     }
 
@@ -603,7 +620,7 @@ public class PlayerController : MonoBehaviour
         if (bounceMat != null && playerCollider.sharedMaterial != bounceMat)
         {
             playerCollider.sharedMaterial = bounceMat;
-            Debug.Log("Switched to bounce material");
+          //  Debug.Log("Switched to bounce material");
         }
     }
     #endregion
@@ -780,6 +797,10 @@ public class PlayerController : MonoBehaviour
 
         pendingJumpVelocity = new Vector2(horizontalVelocity, verticalVelocity);
         jumpPending = true;
+
+        storedHorizontalInput = 0f;
+        bufferedHorizontalInput = 0f;
+        inputBufferTimer = 0f;
 
         jumpForce = 0f;
         isChargingJump = false;
