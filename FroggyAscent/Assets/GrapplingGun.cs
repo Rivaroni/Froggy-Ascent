@@ -4,15 +4,12 @@ using UnityEngine;
 
 public class GrapplingGun : MonoBehaviour
 {
-   [Header("Scripts Ref:")]
+    [Header("Scripts Ref:")]
     public GrapplingHook grappleRope;
 
     [Header("Layers Settings:")]
     [SerializeField] private bool grappleToAll = false;
     [SerializeField] private int grappableLayerNumber = 9;
-
-    [Header("Main Camera:")]
-    public Camera m_camera;
 
     [Header("Transform Ref:")]
     public Transform gunHolder;
@@ -23,13 +20,12 @@ public class GrapplingGun : MonoBehaviour
     public SpringJoint2D m_springJoint2D;
     public Rigidbody2D m_rigidbody;
 
-    [Header("Rotation:")]
-    [SerializeField] private bool rotateOverTime = true;
-    [Range(0, 60)] [SerializeField] private float rotationSpeed = 4;
+    [Header("Rotation (Keyboard Only):")]
+    [SerializeField] private float grappleRotationSpeed = 90f;
 
-    [Header("Distance:")]
+    [Header("Distance Settings:")]
     [SerializeField] private bool hasMaxDistance = false;
-    [SerializeField] private float maxDistnace = 20;
+    [SerializeField] private float maxDistnace = 20f;
 
     private enum LaunchType
     {
@@ -40,135 +36,132 @@ public class GrapplingGun : MonoBehaviour
     [Header("Launching:")]
     [SerializeField] private bool launchToPoint = true;
     [SerializeField] private LaunchType launchType = LaunchType.Physics_Launch;
-    [SerializeField] private float launchSpeed = 1;
+    [SerializeField] private float launchSpeed = 1f;
 
-    [Header("No Launch To Point")]
+    [Header("No Launch To Point:")]
     [SerializeField] private bool autoConfigureDistance = false;
-    [SerializeField] private float targetDistance = 3;
-    [SerializeField] private float targetFrequncy = 1;
+    [SerializeField] private float targetDistance = 3f;
+    [SerializeField] private float targetFrequncy = 1f;
 
     [HideInInspector] public Vector2 grapplePoint;
     [HideInInspector] public Vector2 grappleDistanceVector;
+
+    private bool validGrapple = false;
 
     private void Start()
     {
         grappleRope.enabled = false;
         m_springJoint2D.enabled = false;
-
     }
 
     private void Update()
     {
-        if (Input.GetKeyDown(KeyCode.Mouse0))
-        {
-            SetGrapplePoint();
-        }
-        else if (Input.GetKey(KeyCode.Mouse0))
-        {
-            if (grappleRope.enabled)
-            {
-                RotateGun(grapplePoint, false);
-            }
-            else
-            {
-                Vector2 mousePos = m_camera.ScreenToWorldPoint(Input.mousePosition);
-                RotateGun(mousePos, true);
-            }
+        float rotationInput = 0f;
+        if (Input.GetKey(KeyCode.A))
+            rotationInput = 1f;
+        else if (Input.GetKey(KeyCode.D))
+            rotationInput = -1f;
+        gunPivot.Rotate(0, 0, rotationInput * grappleRotationSpeed * Time.deltaTime);
 
-            if (launchToPoint && grappleRope.isGrappling)
-            {
-                if (launchType == LaunchType.Transform_Launch)
-                {
-                    Vector2 firePointDistnace = firePoint.position - gunHolder.localPosition;
-                    Vector2 targetPos = grapplePoint - firePointDistnace;
-                    gunHolder.position = Vector2.Lerp(gunHolder.position, targetPos, Time.deltaTime * launchSpeed);
-                }
-            }
-        }
-        else if (Input.GetKeyUp(KeyCode.Mouse0))
+        Vector2 aimDirection = gunPivot.right;
+
+        if (Input.GetButtonDown("Jump"))
         {
+            SetGrapplePoint(aimDirection);
+            Grapple();
+        }
+
+        else if (Input.GetButtonUp("Jump"))
+        {
+            StopAllCoroutines();
             grappleRope.enabled = false;
             m_springJoint2D.enabled = false;
             m_rigidbody.gravityScale = 4;
         }
-        else
+
+        if (launchToPoint && grappleRope.enabled && launchType == LaunchType.Transform_Launch)
         {
-            Vector2 mousePos = m_camera.ScreenToWorldPoint(Input.mousePosition);
-            RotateGun(mousePos, true);
+            Vector2 firePointDistance = firePoint.position - gunHolder.localPosition;
+            Vector2 targetPos = grapplePoint - firePointDistance;
+            gunHolder.position = Vector2.Lerp(gunHolder.position, targetPos, Time.deltaTime * launchSpeed);
         }
     }
 
-    void RotateGun(Vector3 lookPoint, bool allowRotationOverTime)
+    void SetGrapplePoint(Vector2 direction)
     {
-        Vector3 distanceVector = lookPoint - gunPivot.position;
-
-        float angle = Mathf.Atan2(distanceVector.y, distanceVector.x) * Mathf.Rad2Deg;
-        if (rotateOverTime && allowRotationOverTime)
+        RaycastHit2D hit = Physics2D.Raycast(firePoint.position, direction, maxDistnace);
+        if (hit.collider != null && (hit.transform.gameObject.layer == grappableLayerNumber || grappleToAll))
         {
-            gunPivot.rotation = Quaternion.Lerp(gunPivot.rotation, Quaternion.AngleAxis(angle, Vector3.forward), Time.deltaTime * rotationSpeed);
+            validGrapple = true;
+            grapplePoint = hit.point;
         }
         else
         {
-            gunPivot.rotation = Quaternion.AngleAxis(angle, Vector3.forward);
+            validGrapple = false;
+            grapplePoint = (Vector2)firePoint.position + direction * maxDistnace;
         }
-    }
-
-    void SetGrapplePoint()
-    {
-        Vector2 distanceVector = m_camera.ScreenToWorldPoint(Input.mousePosition) - gunPivot.position;
-        if (Physics2D.Raycast(firePoint.position, distanceVector.normalized))
-        {
-            RaycastHit2D _hit = Physics2D.Raycast(firePoint.position, distanceVector.normalized);
-            if (_hit.transform.gameObject.layer == grappableLayerNumber || grappleToAll)
-            {
-                if (Vector2.Distance(_hit.point, firePoint.position) <= maxDistnace || !hasMaxDistance)
-                {
-                    grapplePoint = _hit.point;
-                    grappleDistanceVector = grapplePoint - (Vector2)gunPivot.position;
-                    grappleRope.enabled = true;
-                }
-            }
-        }
+        grappleDistanceVector = grapplePoint - (Vector2)gunPivot.position;
+        grappleRope.enabled = true;
     }
 
     public void Grapple()
     {
-        m_springJoint2D.autoConfigureDistance = false;
-        if (!launchToPoint && !autoConfigureDistance)
+        if (validGrapple)
         {
-            m_springJoint2D.distance = targetDistance;
-            m_springJoint2D.frequency = targetFrequncy;
-        }
-        if (!launchToPoint)
-        {
-            if (autoConfigureDistance)
+            m_springJoint2D.autoConfigureDistance = false;
+            if (!launchToPoint && !autoConfigureDistance)
             {
-                m_springJoint2D.autoConfigureDistance = true;
-                m_springJoint2D.frequency = 0;
+                m_springJoint2D.distance = targetDistance;
+                m_springJoint2D.frequency = targetFrequncy;
             }
-
-            m_springJoint2D.connectedAnchor = grapplePoint;
-            m_springJoint2D.enabled = true;
+            if (!launchToPoint)
+            {
+                if (autoConfigureDistance)
+                {
+                    m_springJoint2D.autoConfigureDistance = true;
+                    m_springJoint2D.frequency = 0;
+                }
+                m_springJoint2D.connectedAnchor = grapplePoint;
+                m_springJoint2D.enabled = true;
+            }
+            else
+            {
+                switch (launchType)
+                {
+                    case LaunchType.Physics_Launch:
+                        m_springJoint2D.connectedAnchor = grapplePoint;
+                        Vector2 distanceVector = firePoint.position - gunHolder.position;
+                        m_springJoint2D.distance = distanceVector.magnitude;
+                        m_springJoint2D.frequency = launchSpeed;
+                        m_springJoint2D.enabled = true;
+                        break;
+                    case LaunchType.Transform_Launch:
+                        m_rigidbody.gravityScale = 0;
+                        m_rigidbody.velocity = Vector2.zero;
+                        break;
+                }
+            }
         }
         else
         {
-            switch (launchType)
-            {
-                case LaunchType.Physics_Launch:
-                    m_springJoint2D.connectedAnchor = grapplePoint;
-
-                    Vector2 distanceVector = firePoint.position - gunHolder.position;
-
-                    m_springJoint2D.distance = distanceVector.magnitude;
-                    m_springJoint2D.frequency = launchSpeed;
-                    m_springJoint2D.enabled = true;
-                    break;
-                case LaunchType.Transform_Launch:
-                    m_rigidbody.gravityScale = 0;
-                    m_rigidbody.velocity = Vector2.zero;
-                    break;
-            }
+            StartCoroutine(RetractGrapple());
         }
+    }
+
+    IEnumerator RetractGrapple()
+    {
+        yield return new WaitForSeconds(0.5f);
+
+        float retractDuration = 0.2f;
+        float timer = 0f;
+        Vector2 startPoint = grapplePoint;
+        while (timer < retractDuration)
+        {
+            timer += Time.deltaTime;
+            grapplePoint = Vector2.Lerp(startPoint, firePoint.position, timer / retractDuration);
+            yield return null;
+        }
+        grappleRope.enabled = false;
     }
 
     private void OnDrawGizmosSelected()
