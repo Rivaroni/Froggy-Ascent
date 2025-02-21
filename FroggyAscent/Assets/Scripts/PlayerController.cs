@@ -110,6 +110,8 @@ public class PlayerController : MonoBehaviour
     [Header("Falling Settings")]
     public float maxFallSpeed = -20f;
 
+    public bool isGrappling = false;
+
     void Start()
     {
         rb = GetComponent<Rigidbody2D>();
@@ -132,6 +134,8 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
+        if(isGrappling)
+            return;
         CheckGrounded();
         FlipSprite();
 
@@ -147,6 +151,8 @@ public class PlayerController : MonoBehaviour
 
     void FixedUpdate()
     {
+        if(isGrappling)
+            return;
         if (jumpPending)
         {
             rb.velocity = pendingJumpVelocity;
@@ -254,6 +260,8 @@ public class PlayerController : MonoBehaviour
 
     void HandleMovement()
     {
+        if(isGrappling)
+            return;
         if (onSlope)
         {
             horizontalInput = 0f;
@@ -282,6 +290,9 @@ public class PlayerController : MonoBehaviour
 
     void HandleJump()
     {
+        if (isGrappling)
+            return;
+
         if (onSlope)
         {
             if (isChargingJump)
