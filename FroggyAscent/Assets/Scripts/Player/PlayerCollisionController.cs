@@ -207,6 +207,12 @@ public class PlayerCollisionController : MonoBehaviour
         {
             isOnIce = true;
             movementController.SetOnIce(true);
+            
+            PlayerIcePhysicsController iceController = GetComponent<PlayerIcePhysicsController>();
+            if (iceController != null)
+            {
+                iceController.SetOnIce(true, true);
+            }
         }
         
         if (collision.gameObject.CompareTag("MovingPlatform"))
@@ -248,7 +254,6 @@ public class PlayerCollisionController : MonoBehaviour
                 rb.AddForce(slopeTangent * slopeSlideForce, ForceMode2D.Force);
             }
             
-            // Use animation controller
             animationController.ResetJumpStartTrigger();
         }
     }
@@ -264,6 +269,12 @@ public class PlayerCollisionController : MonoBehaviour
         {
             isOnIce = false;
             movementController.SetOnIce(false);
+            
+            PlayerIcePhysicsController iceController = GetComponent<PlayerIcePhysicsController>();
+            if (iceController != null)
+            {
+                iceController.SetOnIce(false);
+            }
         }
         
         if (collision.gameObject.CompareTag("Slope"))

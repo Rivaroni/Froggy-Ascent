@@ -10,23 +10,23 @@ public class PlayerIcePhysicsController : MonoBehaviour
     public float maxIceSpeed = 12f;
     public float iceTurnControl = 0.3f;
     public float chargingDeceleration = 0.45f;
-    
+
     private bool isOnIce = false;
     private bool wasOnIce = false;
     private bool justLandedOnIce = false;
     private Vector2 iceVelocity = Vector2.zero;
-    
+
     private Rigidbody2D rb;
     private PlayerMovementController movementController;
     private PlayerJumpController jumpController;
-    
+
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
         movementController = GetComponent<PlayerMovementController>();
         jumpController = GetComponent<PlayerJumpController>();
     }
-    
+
     private void FixedUpdate()
     {
         if (isOnIce)
@@ -38,10 +38,11 @@ public class PlayerIcePhysicsController : MonoBehaviour
             rb.velocity = iceVelocity;
             iceVelocity = Vector2.zero;
         }
-        
+
         wasOnIce = isOnIce;
     }
-    
+
+
     public void SetOnIce(bool onIce, bool justLanded = true)
     {
         if (onIce && !isOnIce)
@@ -51,30 +52,37 @@ public class PlayerIcePhysicsController : MonoBehaviour
             maxIceSpeed = Mathf.Max(maxIceSpeed, initialMomentum * 1.2f);
             justLandedOnIce = justLanded;
         }
-        
+
         isOnIce = onIce;
-        
+
         if (!onIce)
         {
             justLandedOnIce = false;
         }
     }
-    
+
     public bool IsOnIce()
     {
         return isOnIce;
     }
-    
+
     public void ResetIceVelocity()
     {
         iceVelocity = Vector2.zero;
         justLandedOnIce = false;
     }
-    
+
     private void HandleIcePhysics()
     {
         float moveInput = movementController.GetHorizontalInput();
-        
+
+        if (!wasOnIce)
+        {
+            iceVelocity = rb.velocity;
+            float initialMomentum = Mathf.Abs(rb.velocity.x);
+            maxIceSpeed = Mathf.Max(maxIceSpeed, initialMomentum * 1.2f);
+        }
+
         if (jumpController.IsChargingJump())
         {
             iceVelocity.x = Mathf.MoveTowards(iceVelocity.x, 0, chargingDeceleration * Time.fixedDeltaTime);
@@ -88,17 +96,17 @@ public class PlayerIcePhysicsController : MonoBehaviour
             else
             {
                 justLandedOnIce = false;
-                
+
                 float currentSpeedRatio = Mathf.Abs(iceVelocity.x) / maxIceSpeed;
                 float dynamicAcceleration = iceAcceleration * (1f - Mathf.Clamp01(currentSpeedRatio * 0.5f));
                 float acceleration = moveInput * dynamicAcceleration * Time.fixedDeltaTime;
-                
+
                 if (Mathf.Sign(moveInput) != Mathf.Sign(iceVelocity.x))
                 {
                     float speedBasedTurnControl = iceTurnControl / (1f + Mathf.Abs(iceVelocity.x) * 0.2f);
                     acceleration *= speedBasedTurnControl;
                 }
-                
+
                 iceVelocity.x += acceleration;
             }
         }
@@ -119,11 +127,10 @@ public class PlayerIcePhysicsController : MonoBehaviour
                 iceVelocity.x = Mathf.MoveTowards(iceVelocity.x, 0, walkingDeceleration * Time.fixedDeltaTime);
             }
         }
-        
-        iceVelocity.x = Mathf.Clamp(iceVelocity.x, -maxIceSpeed, maxIceSpeed);
 
+        iceVelocity.x = Mathf.Clamp(iceVelocity.x, -maxIceSpeed, maxIceSpeed);
         iceVelocity.y = rb.velocity.y;
-        
+
         rb.velocity = iceVelocity;
     }
 }
