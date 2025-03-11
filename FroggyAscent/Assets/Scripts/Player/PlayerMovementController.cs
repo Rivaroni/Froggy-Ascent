@@ -83,6 +83,12 @@ public class PlayerMovementController : MonoBehaviour
             return;
         }
 
+        if (isChargingJump) 
+        {
+            rb.velocity = new Vector2(0f, rb.velocity.y);
+            return;
+        }
+
         if (isGrounded && !isChargingJump)
         {
             Vector2 targetVelocity = new Vector2(horizontalInput * speed, rb.velocity.y);

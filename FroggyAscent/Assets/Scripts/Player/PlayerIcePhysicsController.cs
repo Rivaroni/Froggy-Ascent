@@ -145,7 +145,5 @@ public class PlayerIcePhysicsController : MonoBehaviour
         wasOnIce = false;
         justLandedOnIce = false;
         iceVelocity = Vector2.zero;
-
-        Debug.Log("Ice physics forcefully and completely disabled for jump");
     }
 }

@@ -116,10 +116,12 @@ public class PlayerJumpController : MonoBehaviour
         }
     }
 
-    private void StartJumpCharge(float horizontalInput)
+    public void StartJumpCharge(float horizontalInput)
     {
         isChargingJump = true;
         jumpForce = minJumpForce;
+        rb.velocity = new Vector2(0f, rb.velocity.y);
+        movementController.SetChargingJump(true);
 
         animationController.TriggerJumpStart();
         animationController.SetWalking(false);

@@ -32,7 +32,7 @@ public class PlayerInputController : MonoBehaviour
         SetupButtonListeners();
     }
     
-    private void Update()
+    void Update()
     {
         if (debugControls)
         {
@@ -41,6 +41,11 @@ public class PlayerInputController : MonoBehaviour
         else
         {
             HandleButtonInput();
+        }
+        
+        if (jumpController.IsChargingJump())
+        {
+            movementController.Stop();
         }
     }
     
@@ -67,6 +72,15 @@ public class PlayerInputController : MonoBehaviour
         movementController.Move();
         
         bool jumpButtonDown = isJumpPressed && !wasJumpPressed;
+        if (jumpButtonDown)
+        {
+            if (jumpController.IsGrounded() && !jumpController.IsChargingJump())
+            {
+                jumpController.StartJumpCharge(horizontalInput);
+                movementController.Stop();
+                return;
+            }
+        }
         bool jumpButtonHeld = isJumpPressed;
         bool jumpButtonUp = !isJumpPressed && wasJumpPressed;
         

@@ -23135,10 +23135,10 @@ GameObject:
   - component: {fileID: 1944464484}
   - component: {fileID: 1944464489}
   - component: {fileID: 1944464488}
-  - component: {fileID: 1944464487}
   - component: {fileID: 1944464486}
   - component: {fileID: 1944464485}
   - component: {fileID: 1944464483}
+  - component: {fileID: 1944464487}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -23396,7 +23396,7 @@ MonoBehaviour:
   leftButton: {fileID: 126801368}
   rightButton: {fileID: 2006677217}
   jumpButton: {fileID: 1315441943}
-  debugControls: 1
+  debugControls: 0
 --- !u!114 &1944464485
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -23430,7 +23430,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   rayLength: 1.5
   numberOfRays: 5
-  raySpread: 0.98
+  raySpread: 0.99
   groundLayer:
     serializedVersion: 2
     m_Bits: 64
@@ -23444,7 +23444,7 @@ MonoBehaviour:
   slopeThreshold: 0.75
   slopeSlideForce: 0
   minBounce: 0.1
-  maxBounce: 1
+  maxBounce: 0.55
 --- !u!114 &1944464487
 MonoBehaviour:
   m_ObjectHideFlags: 0
