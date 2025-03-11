@@ -15,6 +15,7 @@ public class PlayerJumpController : MonoBehaviour
     [Header("Input Buffer Settings")]
     public float inputBufferDuration = 0.2f;
 
+    // Jump state tracking
     private bool isChargingJump = false;
     private float jumpForce = 0f;
     private float storedHorizontalInput = 0f;
@@ -26,17 +27,25 @@ public class PlayerJumpController : MonoBehaviour
     private bool jumpPending = false;
     private Vector2 pendingJumpVelocity = Vector2.zero;
 
+    // Component references
     private PlayerMovementController movementController;
-    private PlayerAnimationController animController;
+    private Animator animator;
     private PlayerCollisionController collisionController;
     private PlayerJumpUIController jumpUIController;
     private Rigidbody2D rb;
+    
+    // Animation parameter names from original PlayerController
+    private static readonly string ANIM_GROUNDED = "Grounded";
+    private static readonly string ANIM_HIT = "Hit";
+    private static readonly string ANIM_JUMP = "Jump";
+    private static readonly string ANIM_JUMP_START = "JumpStart";
+    private static readonly string ANIM_IS_WALKING = "IsWalking";
 
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
         movementController = GetComponent<PlayerMovementController>();
-        animController = GetComponent<PlayerAnimationController>();
+        animator = GetComponent<Animator>();
         collisionController = GetComponent<PlayerCollisionController>();
         jumpUIController = GetComponent<PlayerJumpUIController>();
     }
@@ -50,7 +59,6 @@ public class PlayerJumpController : MonoBehaviour
             if (inputBufferTimer <= 0f && isChargingJump)
             {
                 storedHorizontalInput = 0f;
-                
                 jumpUIController.UpdateJumpArrows(isChargingJump, storedHorizontalInput, jumpForce);
             }
         }
@@ -77,6 +85,7 @@ public class PlayerJumpController : MonoBehaviour
 
     public void ProcessJumpInput(bool jumpButtonDown, bool jumpButtonHeld, bool jumpButtonUp, float horizontalInput)
     {
+        // Using approach from original PlayerController
         if (!isGrounded || collisionController.IsOnSlope())
         {
             if (isChargingJump)
@@ -86,20 +95,26 @@ public class PlayerJumpController : MonoBehaviour
             return;
         }
 
-        // Jump button initially pressed
+        // Jump button initially pressed - based on original code
         if (jumpButtonDown && isGrounded)
         {
             StartJumpCharge(horizontalInput);
         }
 
-        // Jump button held down
+        // Jump button held down - similar to original HandleJump method
         if (jumpButtonHeld && isGrounded && isChargingJump)
         {
             ChargeJump(horizontalInput);
+            
+            // Auto-execute if max force reached (from original)
+            if (jumpForce >= maxJumpForce)
+            {
+                ExecuteJump();
+            }
         }
 
-        // Jump button released or max jump force reached
-        if ((jumpButtonUp || jumpForce >= maxJumpForce) && isChargingJump)
+        // Jump button released
+        if (jumpButtonUp && isChargingJump)
         {
             ExecuteJump();
         }
@@ -107,13 +122,16 @@ public class PlayerJumpController : MonoBehaviour
 
     private void StartJumpCharge(float horizontalInput)
     {
+        // Using original PlayerController approach
         isChargingJump = true;
         jumpForce = minJumpForce;
 
-        animController.TriggerJumpStart();
-        animController.SetWalking(false);
-        animController.SetHit(false);
+        // Set animation state directly like in original
+        animator.SetTrigger(ANIM_JUMP_START);
+        animator.SetBool(ANIM_IS_WALKING, false);
+        animator.SetBool(ANIM_HIT, false);
 
+        // Store input direction
         storedHorizontalInput = horizontalInput;
 
         if (!Mathf.Approximately(horizontalInput, 0f))
@@ -133,7 +151,10 @@ public class PlayerJumpController : MonoBehaviour
             inputBufferTimer = 0f;
         }
 
+        // Update UI
         jumpUIController.UpdateJumpArrows(isChargingJump, storedHorizontalInput, jumpForce);
+        
+        // Update physics
         movementController.SetChargingJump(true);
         collisionController.ApplyBounceMaterial(minBounce);
 
@@ -145,9 +166,11 @@ public class PlayerJumpController : MonoBehaviour
 
     private void ChargeJump(float horizontalInput)
     {
+        // Increment jump force like in original
         jumpForce += jumpChargeRate * Time.deltaTime;
         jumpForce = Mathf.Clamp(jumpForce, minJumpForce, maxJumpForce);
 
+        // Handle input buffering - same approach as original
         if (!Mathf.Approximately(horizontalInput, 0f))
         {
             bufferedHorizontalInput = horizontalInput;
@@ -168,15 +191,21 @@ public class PlayerJumpController : MonoBehaviour
             storedHorizontalInput = 0f;
         }
 
+        // Stop horizontal movement during charge on non-ice surfaces
         if (!collisionController.IsOnIce())
         {
-            movementController.Stop();
+            rb.velocity = new Vector2(0f, rb.velocity.y);
         }
 
-        float chargeRatio = Mathf.Clamp01((jumpForce - minJumpForce) / (maxJumpForce - minJumpForce));
-        float bounciness = Mathf.Lerp(minBounce, maxBounce, chargeRatio);
-        collisionController.SetBounciness(bounciness);
+        // Update bounce material based on charge - like original
+        if (collisionController != null)
+        {
+            float r = Mathf.Clamp01((jumpForce - minJumpForce) / (maxJumpForce - minJumpForce));
+            float bounciness = Mathf.Lerp(minBounce, maxBounce, r);
+            collisionController.SetBounciness(bounciness);
+        }
 
+        // Update UI
         jumpUIController.UpdateJumpArrows(isChargingJump, storedHorizontalInput, jumpForce);
     }
 
@@ -185,34 +214,39 @@ public class PlayerJumpController : MonoBehaviour
         if (!isChargingJump) return;
 
         isJumping = true;
-        animController.TriggerJump();
-
-        float chargeRatio = Mathf.Clamp01((jumpForce - minJumpForce) / (maxJumpForce - minJumpForce));
         
-        float verticalVelocity = Mathf.Lerp(minJumpForce * verticalJumpMultiplier, 
-                                           maxJumpForce * verticalJumpMultiplier, 
-                                           chargeRatio);
+        // Trigger jump animation directly like in original
+        animator.SetTrigger(ANIM_JUMP);
 
+        // Calculate jump velocity based on charge - kept the same ratio math
+        float r = Mathf.Clamp01((jumpForce - minJumpForce) / (maxJumpForce - minJumpForce));
+        float verticalVelocity = Mathf.Lerp(minJumpForce * verticalJumpMultiplier, 
+                                         maxJumpForce * verticalJumpMultiplier, 
+                                         r);
+
+        // Calculate horizontal velocity - using original approach
         float horizontalVelocity;
-        if (chargeRatio < 0.5f)
+        if (r < 0.5f)
         {
             horizontalVelocity = storedHorizontalInput * Mathf.Lerp(0, 
-                                                             baseHorizontalVelocity * horizontalJumpMultiplier, 
-                                                             chargeRatio / 0.5f);
+                                                           baseHorizontalVelocity * horizontalJumpMultiplier, 
+                                                           r / 0.5f);
         }
         else
         {
             horizontalVelocity = storedHorizontalInput * baseHorizontalVelocity * horizontalJumpMultiplier;
         }
 
+        // Store jump velocity for later application - same as original
         pendingJumpVelocity = new Vector2(horizontalVelocity, verticalVelocity);
         jumpPending = true;
 
+        // Reset jump charge state
         jumpForce = 0f;
         isChargingJump = false;
         
+        // Update UI and components
         jumpUIController.HideJumpArrows();
-        
         movementController.SetChargingJump(false);
     }
 
@@ -223,11 +257,14 @@ public class PlayerJumpController : MonoBehaviour
         isChargingJump = false;
         jumpForce = 0f;
 
+        // Update UI
         jumpUIController.HideJumpArrows();
 
-        animController.TriggerCancelJumpCharge();
-        animController.ResetJumpStartTrigger();
-
+        // Send cancel trigger like original
+        animator.SetTrigger("CancelJumpCharge");
+        animator.ResetTrigger(ANIM_JUMP_START);
+        
+        // Update components
         movementController.SetChargingJump(false);
     }
 
@@ -236,9 +273,14 @@ public class PlayerJumpController : MonoBehaviour
         bool wasGrounded = isGrounded;
         isGrounded = grounded;
 
-        if (isGrounded && !wasGrounded && !collisionController.IsOnIce())
+        // Using original logic for landing
+        if (isGrounded && !wasGrounded)
         {
-            movementController.Stop();
+            if (!collisionController.IsOnIce())
+            {
+                rb.velocity = new Vector2(0f, rb.velocity.y);
+            }
+            
             isJumping = false;
             
             if (isChargingJump)
@@ -246,54 +288,35 @@ public class PlayerJumpController : MonoBehaviour
                 CancelJumpCharge();
             }
             
+            // Reset materials and animation states
             collisionController.SwitchToNormalMaterial();
-            animController.SetHit(false);
-            collisionController.SetBounciness(minBounce);
+            animator.SetBool(ANIM_HIT, false);
+            
+            if (collisionController != null)
+            {
+                collisionController.SetBounciness(minBounce);
+            }
 
+            // Clear input buffer - same as original
             storedHorizontalInput = 0f;
             bufferedHorizontalInput = 0f;
             inputBufferTimer = 0f;
         }
     }
 
-    public bool IsChargingJump()
-    {
-        return isChargingJump;
-    }
-
-    public bool IsJumping()
-    {
-        return isJumping;
-    }
-
-    public bool IsJumpPending()
-    {
-        return jumpPending;
-    }
-
-    public Vector2 GetPendingJumpVelocity()
-    {
-        return pendingJumpVelocity;
-    }
-
-    public float GetStoredHorizontalInput()
-    {
-        return storedHorizontalInput;
-    }
+    // State queries
+    public bool IsChargingJump() { return isChargingJump; }
+    public bool IsJumping() { return isJumping; }
+    public bool IsJumpPending() { return jumpPending; }
+    public Vector2 GetPendingJumpVelocity() { return pendingJumpVelocity; }
+    public float GetStoredHorizontalInput() { return storedHorizontalInput; }
+    public int GetDirection() { return direction; }
+    
+    public void SetDirection(int newDirection) { direction = newDirection; }
 
     private void FlipDirection()
     {
         transform.localScale = new Vector3(-transform.localScale.x, transform.localScale.y, transform.localScale.z);
         direction *= -1;
-    }
-
-    public int GetDirection()
-    {
-        return direction;
-    }
-
-    public void SetDirection(int newDirection)
-    {
-        direction = newDirection;
     }
 }

@@ -13,12 +13,6 @@ public class PlayerCollisionController : MonoBehaviour
     public Vector2 groundCheckBoxOffset = new Vector2(0f, -0.5f);
     public float groundDetectionRadius = 0.5f;
     
-    // Add a small buffer time to prevent bouncing when landing on edges
-    [Header("Edge Landing Fix")]
-    public float landingBufferTime = 0.05f;
-    private float landingBufferTimer = 0f;
-    private bool isLandingOnEdge = false;
-    
     [Header("Physics Materials")]
     public PhysicsMaterial2D bounceMat;
     public PhysicsMaterial2D normalMat;
@@ -27,6 +21,8 @@ public class PlayerCollisionController : MonoBehaviour
     [Header("Slope Settings")]
     public float slopeThreshold = 0.95f;
     public float slopeSlideForce = 10f;
+    public float minBounce = 0.1f;
+    public float maxBounce = 1.0f;
     
     private bool isGrounded;
     private bool isOnIce;
@@ -35,15 +31,21 @@ public class PlayerCollisionController : MonoBehaviour
     
     private Collider2D playerCollider;
     private Rigidbody2D rb;
-    private PlayerAnimationController animController;
+    private Animator animator;
     private PlayerJumpController jumpController;
     private PlayerMovementController movementController;
+    
+    private static readonly string ANIM_GROUNDED = "Grounded";
+    private static readonly string ANIM_HIT = "Hit";
+    private static readonly string ANIM_JUMP = "Jump";
+    private static readonly string ANIM_JUMP_START = "JumpStart";
+    private static readonly string ANIM_IS_WALKING = "IsWalking";
     
     private void Awake()
     {
         playerCollider = GetComponent<Collider2D>();
         rb = GetComponent<Rigidbody2D>();
-        animController = GetComponent<PlayerAnimationController>();
+        animator = GetComponent<Animator>();
         jumpController = GetComponent<PlayerJumpController>();
         movementController = GetComponent<PlayerMovementController>();
     }
@@ -57,20 +59,6 @@ public class PlayerCollisionController : MonoBehaviour
         
         if (groundCheckPoint == null)
             groundCheckPoint = transform.Find("GroundCheck");
-    }
-    
-    private void Update()
-    {
-        // Handle landing buffer for edge cases
-        if (isLandingOnEdge)
-        {
-            landingBufferTimer -= Time.deltaTime;
-            if (landingBufferTimer <= 0f)
-            {
-                isLandingOnEdge = false;
-                SwitchToNormalMaterial();
-            }
-        }
     }
     
     public void CheckGrounded()
@@ -91,11 +79,11 @@ public class PlayerCollisionController : MonoBehaviour
             onSlope = false;
         }
         
-        animController.SetGrounded(isGrounded);
+        animator.SetBool(ANIM_GROUNDED, isGrounded);
         
         if (isGrounded && !jumpController.IsChargingJump())
         {
-            animController.ResetCancelJumpChargeTrigger();
+            animator.ResetTrigger("CancelJumpCharge");
         }
         
         if (isGrounded && onSlope && jumpController.IsChargingJump())
@@ -108,16 +96,7 @@ public class PlayerCollisionController : MonoBehaviour
             bool groundBelow = CheckGroundBelow();
             if (groundBelow || isGrounded)
             {
-                // Player is touching ground or about to land
                 SwitchToNormalMaterial();
-                
-                // Start the landing buffer on first ground contact
-                if (!wasGrounded && isGrounded)
-                {
-                    isLandingOnEdge = true;
-                    landingBufferTimer = landingBufferTime;
-                }
-                
                 return;
             }
             else if (!isGrounded && isJumping)
@@ -129,6 +108,23 @@ public class PlayerCollisionController : MonoBehaviour
         jumpController.SetGroundedState(isGrounded);
         movementController.SetGroundedState(isGrounded);
         movementController.SetOnSlope(onSlope);
+        
+        if (isGrounded && !wasGrounded && !isOnIce)
+        {
+            rb.velocity = new Vector2(0f, rb.velocity.y);
+            isJumping = false;
+            
+            if (jumpController.IsChargingJump())
+            {
+                jumpController.CancelJumpCharge();
+            }
+            
+            SwitchToNormalMaterial();
+            animator.SetBool(ANIM_HIT, false);
+            
+            if (bounceMat != null)
+                bounceMat.bounciness = minBounce;
+        }
     }
     
     public bool CheckGroundBelow()
@@ -148,11 +144,7 @@ public class PlayerCollisionController : MonoBehaviour
                 float upwardDotProduct = Vector2.Dot(hit.normal, Vector2.up);
                 if (upwardDotProduct > 0.7f)
                 {
-                    // Only consider it "ground below" if we're not in the landing buffer period
-                    if (!isLandingOnEdge)
-                    {
-                        SwitchToNormalMaterial();
-                    }
+                    SwitchToNormalMaterial();
                     return true;
                 }
             }
@@ -164,7 +156,6 @@ public class PlayerCollisionController : MonoBehaviour
     {
         if (isOnIce) return;
         
-        // Don't switch to normal material if we're actively jumping
         if (jumpController.IsJumping() && !isGrounded && rb.velocity.y > 0) return;
         
         if (normalMat != null && playerCollider.sharedMaterial != normalMat)
@@ -176,9 +167,6 @@ public class PlayerCollisionController : MonoBehaviour
     public void SwitchToBounceMaterial()
     {
         if (isOnIce) return;
-        
-        // Don't use bounce material if we're in the landing buffer period
-        if (isLandingOnEdge) return;
         
         if (bounceMat != null && playerCollider.sharedMaterial != bounceMat)
         {
@@ -211,63 +199,46 @@ public class PlayerCollisionController : MonoBehaviour
         }
     }
     
-    public bool IsGrounded()
-    {
-        return isGrounded;
-    }
+    public bool IsGrounded() { return isGrounded; }
+    public bool IsOnSlope() { return onSlope; }
+    public bool IsOnIce() { return isOnIce; }
     
-    public bool IsOnSlope()
-    {
-        return onSlope;
-    }
+    public void SetOnIce(bool onIce) { isOnIce = onIce; }
+    public void SetJumping(bool jumping) { isJumping = jumping; }
     
-    public bool IsOnIce()
-    {
-        return isOnIce;
-    }
-    
-    public void SetOnIce(bool onIce)
-    {
-        isOnIce = onIce;
-    }
-    
-    public void SetJumping(bool jumping)
-    {
-        isJumping = jumping;
-    }
-    
+
     private void OnCollisionEnter2D(Collision2D collision)
     {
+
         if (collision.gameObject.CompareTag("Slippery"))
         {
             isOnIce = true;
             movementController.SetOnIce(true);
         }
+        
         if (collision.gameObject.CompareTag("MovingPlatform"))
         {
             transform.parent = collision.transform;
         }
         
+        // Cancel jump charge on slope collision
         if (collision.gameObject.CompareTag("Slope"))
         {
             jumpController.CancelJumpCharge();
         }
         
-        animController.SetHit(true);
-        animController.SetWalking(false);
-        
-        // If we hit ground layer while falling, ensure we immediately start the landing buffer
-        if (((1 << collision.gameObject.layer) & groundLayer) != 0 && rb.velocity.y < 0)
+
+        animator.SetBool(ANIM_HIT, true);
+        animator.SetBool(ANIM_IS_WALKING, false);
+
+        if (((1 << collision.gameObject.layer) & groundLayer) != 0 && !isOnIce && playerCollider.sharedMaterial != bounceMat)
         {
-            isLandingOnEdge = true;
-            landingBufferTimer = landingBufferTime;
             SwitchToNormalMaterial();
-            animController.SetHit(false);
+            animator.SetBool(ANIM_HIT, false);
             return;
         }
     }
     
-    // Rest of the methods remain the same
     private void OnCollisionStay2D(Collision2D collision)
     {
         if (collision.gameObject.CompareTag("Slope"))
@@ -286,8 +257,7 @@ public class PlayerCollisionController : MonoBehaviour
                 rb.AddForce(slopeTangent * slopeSlideForce, ForceMode2D.Force);
             }
             
-            animController.ResetJumpStartTrigger();
-            return;
+            animator.ResetTrigger(ANIM_JUMP_START);
         }
     }
     
