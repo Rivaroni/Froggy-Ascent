@@ -39,11 +39,17 @@ public class PlayerAnimationController : MonoBehaviour
     
     public void TriggerJumpStart()
     {
+        ResetCancelJumpChargeTrigger();
+        animator.ResetTrigger(ANIM_JUMP);
+        
         animator.SetTrigger(ANIM_JUMP_START);
     }
     
     public void TriggerCancelJumpCharge()
     {
+        ResetJumpStartTrigger();
+        animator.ResetTrigger(ANIM_JUMP);
+        
         animator.SetTrigger(ANIM_CANCEL_JUMP_CHARGE);
     }
     

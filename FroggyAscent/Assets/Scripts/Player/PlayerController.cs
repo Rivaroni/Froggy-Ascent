@@ -34,6 +34,9 @@ public class PlayerController : MonoBehaviour
     
     private void Update()
     {
+        if (!Application.isPlaying)
+            return;
+
         if (isGrappling)
             return;
             
@@ -46,11 +49,25 @@ public class PlayerController : MonoBehaviour
     {
         if (isGrappling)
             return;
-            
-        HandlePendingJump();
         
-        if (!icePhysicsController.IsOnIce())
+        // Apply any pending jump - do this first to ensure consistent physics
+        if (jumpController.IsJumpPending())
         {
+            // Use the dedicated method to apply jump in a physics-consistent way
+            jumpController.TryApplyPendingJump();
+            
+            // Additional reset for ice physics
+            icePhysicsController.SetOnIce(false);
+            icePhysicsController.ResetIceVelocity();
+        }
+        else if (icePhysicsController.IsOnIce())
+        {
+            // Handle ice physics if not jumping
+            // Already managed in icePhysicsController.FixedUpdate()
+        }
+        else
+        {
+            // Normal non-ice physics
             movementController.ClampFallSpeed();
             
             if (!collisionController.CheckGroundBelow())
@@ -59,18 +76,6 @@ public class PlayerController : MonoBehaviour
                 collisionController.SwitchToNormalMaterial();
                 
             movementController.ClampHorizontalVelocity();
-        }
-    }
-    
-    private void HandlePendingJump()
-    {
-        if (jumpController.IsJumpPending())
-        {
-            Vector2 jumpVelocity = jumpController.GetPendingJumpVelocity();
-            movementController.SetVelocity(jumpVelocity);
-            
-            icePhysicsController.SetOnIce(false);
-            icePhysicsController.ResetIceVelocity();
         }
     }
     
@@ -113,6 +118,4 @@ public class PlayerController : MonoBehaviour
             }
         }
     }
-
-    
 }
