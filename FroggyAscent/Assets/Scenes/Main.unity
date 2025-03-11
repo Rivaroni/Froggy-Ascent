@@ -23396,7 +23396,7 @@ MonoBehaviour:
   leftButton: {fileID: 126801368}
   rightButton: {fileID: 2006677217}
   jumpButton: {fileID: 1315441943}
-  debugControls: 0
+  debugControls: 1
 --- !u!114 &1944464485
 MonoBehaviour:
   m_ObjectHideFlags: 0
