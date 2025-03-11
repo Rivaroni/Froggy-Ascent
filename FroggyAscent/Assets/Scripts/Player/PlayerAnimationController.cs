@@ -5,7 +5,6 @@ public class PlayerAnimationController : MonoBehaviour
 {
     private Animator animator;
     
-    // Animation parameters - centralized here
     public static readonly string ANIM_GROUNDED = "Grounded";
     public static readonly string ANIM_HIT = "Hit";
     public static readonly string ANIM_JUMP = "Jump";
@@ -18,7 +17,6 @@ public class PlayerAnimationController : MonoBehaviour
         animator = GetComponent<Animator>();
     }
     
-    // State setters
     public void SetGrounded(bool isGrounded)
     {
         animator.SetBool(ANIM_GROUNDED, isGrounded);
@@ -34,10 +32,8 @@ public class PlayerAnimationController : MonoBehaviour
         animator.SetBool(ANIM_IS_WALKING, isWalking);
     }
     
-    // Trigger methods
     public void TriggerJump()
     {
-        // Reset other triggers first to avoid conflicts
         ResetJumpStartTrigger();
         ResetCancelJumpChargeTrigger();
         
@@ -46,7 +42,6 @@ public class PlayerAnimationController : MonoBehaviour
     
     public void TriggerJumpStart()
     {
-        // Reset other triggers first to avoid conflicts
         ResetCancelJumpChargeTrigger();
         animator.ResetTrigger(ANIM_JUMP);
         
@@ -55,14 +50,12 @@ public class PlayerAnimationController : MonoBehaviour
     
     public void TriggerCancelJumpCharge()
     {
-        // Reset other triggers first to avoid conflicts
         ResetJumpStartTrigger();
         animator.ResetTrigger(ANIM_JUMP);
         
         animator.SetTrigger(ANIM_CANCEL_JUMP_CHARGE);
     }
     
-    // Explicit reset methods
     public void ResetJumpStartTrigger()
     {
         animator.ResetTrigger(ANIM_JUMP_START);

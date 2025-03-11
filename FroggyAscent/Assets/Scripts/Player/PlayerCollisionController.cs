@@ -31,21 +31,15 @@ public class PlayerCollisionController : MonoBehaviour
     
     private Collider2D playerCollider;
     private Rigidbody2D rb;
-    private Animator animator;
+    private PlayerAnimationController animationController;
     private PlayerJumpController jumpController;
     private PlayerMovementController movementController;
-    
-    private static readonly string ANIM_GROUNDED = "Grounded";
-    private static readonly string ANIM_HIT = "Hit";
-    private static readonly string ANIM_JUMP = "Jump";
-    private static readonly string ANIM_JUMP_START = "JumpStart";
-    private static readonly string ANIM_IS_WALKING = "IsWalking";
     
     private void Awake()
     {
         playerCollider = GetComponent<Collider2D>();
         rb = GetComponent<Rigidbody2D>();
-        animator = GetComponent<Animator>();
+        animationController = GetComponent<PlayerAnimationController>();
         jumpController = GetComponent<PlayerJumpController>();
         movementController = GetComponent<PlayerMovementController>();
     }
@@ -79,11 +73,11 @@ public class PlayerCollisionController : MonoBehaviour
             onSlope = false;
         }
         
-        animator.SetBool(ANIM_GROUNDED, isGrounded);
+        animationController.SetGrounded(isGrounded);
         
         if (isGrounded && !jumpController.IsChargingJump())
         {
-            animator.ResetTrigger("CancelJumpCharge");
+            animationController.ResetCancelJumpChargeTrigger();
         }
         
         if (isGrounded && onSlope && jumpController.IsChargingJump())
@@ -120,7 +114,7 @@ public class PlayerCollisionController : MonoBehaviour
             }
             
             SwitchToNormalMaterial();
-            animator.SetBool(ANIM_HIT, false);
+            animationController.SetHit(false);
             
             if (bounceMat != null)
                 bounceMat.bounciness = minBounce;
@@ -209,7 +203,6 @@ public class PlayerCollisionController : MonoBehaviour
 
     private void OnCollisionEnter2D(Collision2D collision)
     {
-
         if (collision.gameObject.CompareTag("Slippery"))
         {
             isOnIce = true;
@@ -221,20 +214,18 @@ public class PlayerCollisionController : MonoBehaviour
             transform.parent = collision.transform;
         }
         
-        // Cancel jump charge on slope collision
         if (collision.gameObject.CompareTag("Slope"))
         {
             jumpController.CancelJumpCharge();
         }
         
-
-        animator.SetBool(ANIM_HIT, true);
-        animator.SetBool(ANIM_IS_WALKING, false);
+        animationController.SetHit(true);
+        animationController.SetWalking(false);
 
         if (((1 << collision.gameObject.layer) & groundLayer) != 0 && !isOnIce && playerCollider.sharedMaterial != bounceMat)
         {
             SwitchToNormalMaterial();
-            animator.SetBool(ANIM_HIT, false);
+            animationController.SetHit(false);
             return;
         }
     }
@@ -257,7 +248,8 @@ public class PlayerCollisionController : MonoBehaviour
                 rb.AddForce(slopeTangent * slopeSlideForce, ForceMode2D.Force);
             }
             
-            animator.ResetTrigger(ANIM_JUMP_START);
+            // Use animation controller
+            animationController.ResetJumpStartTrigger();
         }
     }
     
