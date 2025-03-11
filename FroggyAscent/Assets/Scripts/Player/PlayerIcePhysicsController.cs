@@ -133,4 +133,19 @@ public class PlayerIcePhysicsController : MonoBehaviour
 
         rb.velocity = iceVelocity;
     }
+
+    public Vector2 GetIceVelocity()
+    {
+        return iceVelocity;
+    }
+
+    public void CompletelyDisableIcePhysics()
+    {
+        isOnIce = false;
+        wasOnIce = false;
+        justLandedOnIce = false;
+        iceVelocity = Vector2.zero;
+
+        Debug.Log("Ice physics forcefully and completely disabled for jump");
+    }
 }

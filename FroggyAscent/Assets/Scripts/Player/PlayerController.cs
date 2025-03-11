@@ -57,15 +57,13 @@ public class PlayerController : MonoBehaviour
         if (isGrappling)
             return;
 
-        if (icePhysicsController.IsOnIce())
-        {
-
-        }
-        else if (jumpController.IsJumpPending())
+        if (jumpController.IsJumpPending())
         {
             jumpController.TryApplyPendingJump();
-            icePhysicsController.SetOnIce(false);
-            icePhysicsController.ResetIceVelocity();
+        }
+        else if (icePhysicsController.IsOnIce())
+        {
+            // Ice physics are handled by the ice physics controller
         }
         else
         {

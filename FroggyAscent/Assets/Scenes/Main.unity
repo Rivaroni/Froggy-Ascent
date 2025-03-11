@@ -5603,7 +5603,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &527935534
 Transform:
   m_ObjectHideFlags: 0
@@ -15241,7 +15241,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &731085906
 Transform:
   m_ObjectHideFlags: 0
@@ -23396,7 +23396,7 @@ MonoBehaviour:
   leftButton: {fileID: 126801368}
   rightButton: {fileID: 2006677217}
   jumpButton: {fileID: 1315441943}
-  debugControls: 0
+  debugControls: 1
 --- !u!114 &1944464485
 MonoBehaviour:
   m_ObjectHideFlags: 0

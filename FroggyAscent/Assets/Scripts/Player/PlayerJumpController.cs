@@ -30,6 +30,7 @@ public class PlayerJumpController : MonoBehaviour
     private PlayerAnimationController animationController;
     private PlayerCollisionController collisionController;
     private PlayerJumpUIController jumpUIController;
+    private PlayerIcePhysicsController icePhysicsController;
     private Rigidbody2D rb;
 
     private void Awake()
@@ -39,6 +40,7 @@ public class PlayerJumpController : MonoBehaviour
         animationController = GetComponent<PlayerAnimationController>();
         collisionController = GetComponent<PlayerCollisionController>();
         jumpUIController = GetComponent<PlayerJumpUIController>();
+        icePhysicsController = GetComponent<PlayerIcePhysicsController>();
     }
 
     private void Update()
@@ -61,6 +63,10 @@ public class PlayerJumpController : MonoBehaviour
         {
             rb.velocity = pendingJumpVelocity;
             jumpPending = false;
+
+            icePhysicsController.CompletelyDisableIcePhysics();
+            
+            collisionController.SetOnIce(false);
         }
     }
 
@@ -143,7 +149,8 @@ public class PlayerJumpController : MonoBehaviour
         movementController.SetChargingJump(true);
         collisionController.ApplyBounceMaterial(minBounce);
 
-        if (!collisionController.IsOnIce())
+        bool isOnIce = icePhysicsController.IsOnIce();
+        if (!isOnIce)
         {
             movementController.Stop();
         }
@@ -174,7 +181,8 @@ public class PlayerJumpController : MonoBehaviour
             storedHorizontalInput = 0f;
         }
 
-        if (!collisionController.IsOnIce())
+        bool isOnIce = icePhysicsController.IsOnIce();
+        if (!isOnIce)
         {
             rb.velocity = new Vector2(0f, rb.velocity.y);
         }
@@ -214,12 +222,23 @@ public class PlayerJumpController : MonoBehaviour
             horizontalVelocity = storedHorizontalInput * baseHorizontalVelocity * horizontalJumpMultiplier;
         }
 
+        bool isOnIce = icePhysicsController.IsOnIce();
+        if (isOnIce && Mathf.Approximately(storedHorizontalInput, 0f))
+        {
+            Vector2 iceVelocity = icePhysicsController.GetIceVelocity();
+            if (Mathf.Abs(iceVelocity.x) > 1f)
+            {
+                float preservedVelocity = iceVelocity.x * 0.7f;
+                horizontalVelocity = preservedVelocity;
+            }
+        }
+
         pendingJumpVelocity = new Vector2(horizontalVelocity, verticalVelocity);
         jumpPending = true;
 
         jumpForce = 0f;
         isChargingJump = false;
-
+        
         jumpUIController.HideJumpArrows();
         movementController.SetChargingJump(false);
     }
