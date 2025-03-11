@@ -4242,6 +4242,22 @@ MonoBehaviour:
     callback:
       m_PersistentCalls:
         m_Calls: []
+  - eventID: 2
+    callback:
+      m_PersistentCalls:
+        m_Calls: []
+  - eventID: 3
+    callback:
+      m_PersistentCalls:
+        m_Calls: []
+  - eventID: 2
+    callback:
+      m_PersistentCalls:
+        m_Calls: []
+  - eventID: 3
+    callback:
+      m_PersistentCalls:
+        m_Calls: []
 --- !u!1 &130181374
 GameObject:
   m_ObjectHideFlags: 0
@@ -20487,6 +20503,22 @@ MonoBehaviour:
     callback:
       m_PersistentCalls:
         m_Calls: []
+  - eventID: 2
+    callback:
+      m_PersistentCalls:
+        m_Calls: []
+  - eventID: 3
+    callback:
+      m_PersistentCalls:
+        m_Calls: []
+  - eventID: 2
+    callback:
+      m_PersistentCalls:
+        m_Calls: []
+  - eventID: 3
+    callback:
+      m_PersistentCalls:
+        m_Calls: []
 --- !u!1 &1318139373
 GameObject:
   m_ObjectHideFlags: 0
@@ -23096,9 +23128,17 @@ GameObject:
   - component: {fileID: 1944464472}
   - component: {fileID: 1944464470}
   - component: {fileID: 1944464478}
-  - component: {fileID: 1944464479}
   - component: {fileID: 1944464480}
   - component: {fileID: 1944464481}
+  - component: {fileID: 1944464479}
+  - component: {fileID: 1944464482}
+  - component: {fileID: 1944464484}
+  - component: {fileID: 1944464489}
+  - component: {fileID: 1944464488}
+  - component: {fileID: 1944464487}
+  - component: {fileID: 1944464486}
+  - component: {fileID: 1944464485}
+  - component: {fileID: 1944464483}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -23236,61 +23276,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 460dc01e5d0604b1aa39ed22fb079596, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  speed: 5
-  maxJumpForce: 15
-  minJumpForce: 0.3
-  jumpChargeRate: 17
-  verticalJumpMultiplier: 1.75
-  arcPoints: 30
-  alwaysShowArcPreview: 1
-  previewChargeRatio: 1
-  horizontalJumpMultiplier: 1.6
-  baseHorizontalVelocity: 6
-  arcStartColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
-  arcEndColor: {r: 1, g: 0, b: 0, a: 1}
-  rayLength: 1.5
-  numberOfRays: 5
-  raySpread: 0.98
-  groundLayer:
-    serializedVersion: 2
-    m_Bits: 64
-  groundCheckPoint: {fileID: 78210141}
-  bounceMat: {fileID: 6200000, guid: bb616e21039b74941a973c7eabf45d55, type: 2}
-  maxBounceHorizontalVelocity: 10
-  normalMat: {fileID: 6200000, guid: 8c4edbb01c7d44960911ce67233b8faa, type: 2}
-  iceAcceleration: 2
-  iceDeceleration: 0.2
-  minIceDeceleration: 0.5
-  maxIceDeceleration: 6.5
-  maxIceSpeed: 10.453202
-  iceTurnControl: 0.4
-  chargingDeceleration: 2
-  movementSmoothing: 0.05
-  groundCheckBoxSize: {x: 0.885, y: 0.14}
-  groundCheckBoxOffset: {x: 0, y: -0.49}
-  groundDetectionRadius: 0.05
-  minBounce: 0.1
-  maxBounce: 0.55
   canvasTransform: {fileID: 455084275}
-  arrowUp: {fileID: 907298302}
-  arrowLeft: {fileID: 447584490}
-  arrowRight: {fileID: 1619632652}
-  fillUp: {fileID: 1402744001}
-  fillLeft: {fileID: 1288746273}
-  fillRight: {fileID: 41043492}
-  fillMinY: -89
-  fillMaxY: -20
-  leftButton: {fileID: 126801368}
-  rightButton: {fileID: 2006677217}
-  jumpButton: {fileID: 1315441943}
-  slopeMat: {fileID: 6200000, guid: 8c4edbb01c7d44960911ce67233b8faa, type: 2}
-  slopeThreshold: 0.75
-  slopeSlideForce: 0
-  onSlope: 0
-  debugControls: 1
-  inputBufferDuration: 0.15
-  maxFallSpeed: -30
-  isGrappling: 0
 --- !u!61 &1944464480
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -23357,6 +23343,157 @@ SpringJoint2D:
   m_Distance: 22.337635
   m_DampingRatio: 1
   m_Frequency: 1
+--- !u!114 &1944464482
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1944464468}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4702c49bdf7b341bc806ffbe89c6b00a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  maxJumpForce: 15
+  minJumpForce: 0.3
+  jumpChargeRate: 17
+  verticalJumpMultiplier: 1.75
+  horizontalJumpMultiplier: 1.6
+  baseHorizontalVelocity: 6
+  minBounce: 0.1
+  maxBounce: 0.55
+  inputBufferDuration: 0.2
+--- !u!114 &1944464483
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1944464468}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b724d00486de43e591b1747225ffec8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  arcPoints: 30
+  alwaysShowArcPreview: 1
+  previewChargeRatio: 1
+  arcStartColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+  arcEndColor: {r: 1, g: 0, b: 0, a: 1}
+--- !u!114 &1944464484
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1944464468}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26e2c1826cfe1411483eadf3ce8eba81, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  leftButton: {fileID: 126801368}
+  rightButton: {fileID: 2006677217}
+  jumpButton: {fileID: 1315441943}
+  debugControls: 1
+--- !u!114 &1944464485
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1944464468}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f6b5a257553114a80a9c276462c7f2aa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  iceAcceleration: 2
+  iceDeceleration: 0.2
+  minIceDeceleration: 0.5
+  maxIceDeceleration: 6.5
+  maxIceSpeed: 10.5
+  iceTurnControl: 0.4
+  chargingDeceleration: 2
+--- !u!114 &1944464486
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1944464468}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 75d04ef9ca490488d92ce5512d974274, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  rayLength: 1.5
+  numberOfRays: 5
+  raySpread: 0.98
+  groundLayer:
+    serializedVersion: 2
+    m_Bits: 64
+  groundCheckPoint: {fileID: 78210141}
+  groundCheckBoxSize: {x: 0.885, y: 0.14}
+  groundCheckBoxOffset: {x: 0, y: -0.49}
+  groundDetectionRadius: 0.05
+  bounceMat: {fileID: 6200000, guid: bb616e21039b74941a973c7eabf45d55, type: 2}
+  normalMat: {fileID: 6200000, guid: 8c4edbb01c7d44960911ce67233b8faa, type: 2}
+  slopeMat: {fileID: 6200000, guid: 8c4edbb01c7d44960911ce67233b8faa, type: 2}
+  slopeThreshold: 0.75
+  slopeSlideForce: 0
+--- !u!114 &1944464487
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1944464468}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 442cdf2e8e41843ef9182b9ee13198bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &1944464488
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1944464468}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b1d183bd9b044438489a6e3c5c39698d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  canvasTransform: {fileID: 455084275}
+  arrowUp: {fileID: 907298302}
+  arrowLeft: {fileID: 447584490}
+  arrowRight: {fileID: 1619632652}
+  fillUp: {fileID: 1402744001}
+  fillLeft: {fileID: 1288746273}
+  fillRight: {fileID: 41043492}
+  fillMinY: -89
+  fillMaxY: -20
+  minJumpForce: 0.3
+  maxJumpForce: 15
+--- !u!114 &1944464489
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1944464468}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b02e469bd9ef4797962ba279ee44c99, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  speed: 5
+  movementSmoothing: 0.05
+  maxBounceHorizontalVelocity: 10
+  maxFallSpeed: -30
 --- !u!1 &1971905925
 GameObject:
   m_ObjectHideFlags: 0
@@ -23577,6 +23714,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Delegates:
+  - eventID: 2
+    callback:
+      m_PersistentCalls:
+        m_Calls: []
+  - eventID: 3
+    callback:
+      m_PersistentCalls:
+        m_Calls: []
+  - eventID: 2
+    callback:
+      m_PersistentCalls:
+        m_Calls: []
+  - eventID: 3
+    callback:
+      m_PersistentCalls:
+        m_Calls: []
   - eventID: 2
     callback:
       m_PersistentCalls:
