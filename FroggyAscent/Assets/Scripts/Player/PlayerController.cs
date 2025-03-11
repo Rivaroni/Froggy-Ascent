@@ -50,24 +50,20 @@ public class PlayerController : MonoBehaviour
         if (isGrappling)
             return;
         
-        // Apply any pending jump - do this first to ensure consistent physics
         if (jumpController.IsJumpPending())
         {
-            // Use the dedicated method to apply jump in a physics-consistent way
+
             jumpController.TryApplyPendingJump();
             
-            // Additional reset for ice physics
             icePhysicsController.SetOnIce(false);
             icePhysicsController.ResetIceVelocity();
         }
         else if (icePhysicsController.IsOnIce())
         {
-            // Handle ice physics if not jumping
-            // Already managed in icePhysicsController.FixedUpdate()
+
         }
         else
         {
-            // Normal non-ice physics
             movementController.ClampFallSpeed();
             
             if (!collisionController.CheckGroundBelow())
