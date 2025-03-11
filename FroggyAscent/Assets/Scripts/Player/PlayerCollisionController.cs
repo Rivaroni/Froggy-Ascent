@@ -13,6 +13,12 @@ public class PlayerCollisionController : MonoBehaviour
     public Vector2 groundCheckBoxOffset = new Vector2(0f, -0.5f);
     public float groundDetectionRadius = 0.5f;
     
+    // Add a small buffer time to prevent bouncing when landing on edges
+    [Header("Edge Landing Fix")]
+    public float landingBufferTime = 0.05f;
+    private float landingBufferTimer = 0f;
+    private bool isLandingOnEdge = false;
+    
     [Header("Physics Materials")]
     public PhysicsMaterial2D bounceMat;
     public PhysicsMaterial2D normalMat;
@@ -53,6 +59,20 @@ public class PlayerCollisionController : MonoBehaviour
             groundCheckPoint = transform.Find("GroundCheck");
     }
     
+    private void Update()
+    {
+        // Handle landing buffer for edge cases
+        if (isLandingOnEdge)
+        {
+            landingBufferTimer -= Time.deltaTime;
+            if (landingBufferTimer <= 0f)
+            {
+                isLandingOnEdge = false;
+                SwitchToNormalMaterial();
+            }
+        }
+    }
+    
     public void CheckGrounded()
     {
         bool wasGrounded = isGrounded;
@@ -88,7 +108,16 @@ public class PlayerCollisionController : MonoBehaviour
             bool groundBelow = CheckGroundBelow();
             if (groundBelow || isGrounded)
             {
+                // Player is touching ground or about to land
                 SwitchToNormalMaterial();
+                
+                // Start the landing buffer on first ground contact
+                if (!wasGrounded && isGrounded)
+                {
+                    isLandingOnEdge = true;
+                    landingBufferTimer = landingBufferTime;
+                }
+                
                 return;
             }
             else if (!isGrounded && isJumping)
@@ -119,7 +148,11 @@ public class PlayerCollisionController : MonoBehaviour
                 float upwardDotProduct = Vector2.Dot(hit.normal, Vector2.up);
                 if (upwardDotProduct > 0.7f)
                 {
-                    SwitchToNormalMaterial();
+                    // Only consider it "ground below" if we're not in the landing buffer period
+                    if (!isLandingOnEdge)
+                    {
+                        SwitchToNormalMaterial();
+                    }
                     return true;
                 }
             }
@@ -131,6 +164,9 @@ public class PlayerCollisionController : MonoBehaviour
     {
         if (isOnIce) return;
         
+        // Don't switch to normal material if we're actively jumping
+        if (jumpController.IsJumping() && !isGrounded && rb.velocity.y > 0) return;
+        
         if (normalMat != null && playerCollider.sharedMaterial != normalMat)
         {
             playerCollider.sharedMaterial = normalMat;
@@ -140,6 +176,9 @@ public class PlayerCollisionController : MonoBehaviour
     public void SwitchToBounceMaterial()
     {
         if (isOnIce) return;
+        
+        // Don't use bounce material if we're in the landing buffer period
+        if (isLandingOnEdge) return;
         
         if (bounceMat != null && playerCollider.sharedMaterial != bounceMat)
         {
@@ -217,14 +256,18 @@ public class PlayerCollisionController : MonoBehaviour
         animController.SetHit(true);
         animController.SetWalking(false);
         
-        if (((1 << collision.gameObject.layer) & groundLayer) != 0 && !isOnIce && playerCollider.sharedMaterial != bounceMat)
+        // If we hit ground layer while falling, ensure we immediately start the landing buffer
+        if (((1 << collision.gameObject.layer) & groundLayer) != 0 && rb.velocity.y < 0)
         {
+            isLandingOnEdge = true;
+            landingBufferTimer = landingBufferTime;
             SwitchToNormalMaterial();
             animController.SetHit(false);
             return;
         }
     }
     
+    // Rest of the methods remain the same
     private void OnCollisionStay2D(Collision2D collision)
     {
         if (collision.gameObject.CompareTag("Slope"))
