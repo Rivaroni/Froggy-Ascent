@@ -192,6 +192,7 @@ public class PlayerJumpController : MonoBehaviour
             float r = Mathf.Clamp01((jumpForce - minJumpForce) / (maxJumpForce - minJumpForce));
             float bounciness = Mathf.Lerp(minBounce, maxBounce, r);
             collisionController.SetBounciness(bounciness);
+            collisionController.SwitchToBounceMaterial();
         }
 
         jumpUIController.UpdateJumpArrows(isChargingJump, storedHorizontalInput, jumpForce);
