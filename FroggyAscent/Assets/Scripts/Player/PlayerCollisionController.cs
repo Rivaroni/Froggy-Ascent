@@ -34,6 +34,7 @@ public class PlayerCollisionController : MonoBehaviour
     private PlayerAnimationController animationController;
     private PlayerJumpController jumpController;
     private PlayerMovementController movementController;
+    private PlayerIcePhysicsController icePhysicsController;
     
     private void Awake()
     {
@@ -42,6 +43,7 @@ public class PlayerCollisionController : MonoBehaviour
         animationController = GetComponent<PlayerAnimationController>();
         jumpController = GetComponent<PlayerJumpController>();
         movementController = GetComponent<PlayerMovementController>();
+        icePhysicsController = GetComponent<PlayerIcePhysicsController>();
     }
     
     private void Start()
@@ -71,6 +73,19 @@ public class PlayerCollisionController : MonoBehaviour
         {
             isGrounded = (hit != null);
             onSlope = false;
+        }
+
+        if (icePhysicsController.IsOnIce())
+        {
+
+            if (!isGrounded && wasGrounded && Mathf.Abs(rb.velocity.y) < 0.2f)
+            {
+                RaycastHit2D iceCheck = Physics2D.Raycast(transform.position, Vector2.down, 0.3f);
+                if (iceCheck.collider != null && iceCheck.collider.CompareTag("Slippery"))
+                {
+                    isGrounded = true;
+                }
+            }
         }
         
         animationController.SetGrounded(isGrounded);
