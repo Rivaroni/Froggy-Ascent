@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 public class PlayerModeController : MonoBehaviour
 {
@@ -13,6 +14,10 @@ public class PlayerModeController : MonoBehaviour
     public PlayerJumpController jumpController;
     public PlayerGrappleController grappleController;
     public PlayerCollisionController collisionController;
+
+    public RawImage backgroundImage;
+    public Color normalBGColor;
+    public Color grappleBGColor;
 
     private void Awake()
     {
@@ -44,7 +49,7 @@ public class PlayerModeController : MonoBehaviour
         if (currentMode == PlayerMode.Jump)
         {
             currentMode = PlayerMode.Grapple;
-            
+            backgroundImage.color = grappleBGColor;
             int direction = jumpController.GetDirection();
             grappleController.SetDirection(direction);
             
@@ -55,6 +60,7 @@ public class PlayerModeController : MonoBehaviour
         else
         {
             currentMode = PlayerMode.Jump;
+            backgroundImage.color = normalBGColor;
             
             int direction = grappleController.GetDirection();
             jumpController.SetDirection(direction);

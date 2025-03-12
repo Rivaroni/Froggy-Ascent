@@ -27449,6 +27449,9 @@ MonoBehaviour:
   jumpController: {fileID: 0}
   grappleController: {fileID: 0}
   collisionController: {fileID: 0}
+  backgroundImage: {fileID: 151909363}
+  normalBGColor: {r: 1, g: 1, b: 1, a: 1}
+  grappleBGColor: {r: 0.92156863, g: 0.9254902, b: 0.8666667, a: 1}
 --- !u!1 &1971905925
 GameObject:
   m_ObjectHideFlags: 0
