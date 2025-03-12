@@ -21918,7 +21918,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1619632653
 RectTransform:
   m_ObjectHideFlags: 0
@@ -27429,6 +27429,7 @@ MonoBehaviour:
   minAngle: 0
   maxAngle: 90
   maxChargeTime: 1.5
+  inputBufferDuration: 0.2
   grapplingGun: {fileID: 88406386}
   aimLineRenderer: {fileID: 0}
   aimLinePoints: 20

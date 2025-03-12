@@ -53,8 +53,6 @@ public class GrapplingGun : MonoBehaviour
 
     private void Update()
     {
-        // Removed keyboard rotation control
-        
         if (launchToPoint && grappleRope.enabled && launchType == LaunchType.Transform_Launch)
         {
             Vector2 firePointDistance = firePoint.position - gunHolder.localPosition;

@@ -44,6 +44,10 @@ public class PlayerModeController : MonoBehaviour
         if (currentMode == PlayerMode.Jump)
         {
             currentMode = PlayerMode.Grapple;
+            
+            int direction = jumpController.GetDirection();
+            grappleController.SetDirection(direction);
+            
             jumpController.enabled = false;
             grappleController.enabled = true;
             Debug.Log("Switched to Grapple Mode");
@@ -51,6 +55,10 @@ public class PlayerModeController : MonoBehaviour
         else
         {
             currentMode = PlayerMode.Jump;
+            
+            int direction = grappleController.GetDirection();
+            jumpController.SetDirection(direction);
+            
             jumpController.enabled = true;
             grappleController.enabled = false;
             Debug.Log("Switched to Jump Mode"); 

@@ -8,13 +8,14 @@ public class PlayerController : MonoBehaviour
 
     private PlayerMovementController movementController;
     private PlayerJumpController jumpController;
+    private PlayerGrappleController grappleController;
     private PlayerCollisionController collisionController;
     private PlayerIcePhysicsController icePhysicsController;
     private PlayerInputController inputController;
     private PlayerJumpUIController jumpUIController;
     private PlayerJumpArcVisualizer jumpArcVisualizer;
     private PlayerAnimationController animationController;
-    private PlayerGrappleController grappleController;
+    private PlayerModeController modeController;
 
     private Rigidbody2D rb;
     private Animator animator;
@@ -27,19 +28,26 @@ public class PlayerController : MonoBehaviour
 
         movementController = GetComponent<PlayerMovementController>();
         jumpController = GetComponent<PlayerJumpController>();
+        grappleController = GetComponent<PlayerGrappleController>();
         collisionController = GetComponent<PlayerCollisionController>();
         icePhysicsController = GetComponent<PlayerIcePhysicsController>();
         inputController = GetComponent<PlayerInputController>();
         jumpUIController = GetComponent<PlayerJumpUIController>();
         jumpArcVisualizer = GetComponent<PlayerJumpArcVisualizer>();
         animationController = GetComponent<PlayerAnimationController>();
-        grappleController = GetComponent<PlayerGrappleController>();
+        modeController = GetComponent<PlayerModeController>();
     }
 
     private void Start()
     {
         if (rb != null)
             rb.constraints = RigidbodyConstraints2D.FreezeRotation;
+        
+        int initialDirection = transform.localScale.x > 0 ? 1 : -1;
+        if (jumpController != null)
+            jumpController.SetDirection(initialDirection);
+        if (grappleController != null)
+            grappleController.SetDirection(initialDirection);
     }
 
     private void Update()
@@ -85,57 +93,68 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-   private void FlipSprite()
-{
-    if (!collisionController.IsGrounded())
-        return;
+    private void FlipSprite()
+    {
+        if (!collisionController.IsGrounded())
+            return;
 
-    float effectiveInput;
-    int currentDirection;
-    
-    if (jumpController.IsChargingJump())
-    {
-        effectiveInput = jumpController.GetStoredHorizontalInput();
-        currentDirection = jumpController.GetDirection();
+        float effectiveInput;
+        int currentDirection;
         
-        if (Mathf.Abs(effectiveInput) > 0.1f && effectiveInput * currentDirection < 0)
-        {
-            transform.localScale = new Vector3(-transform.localScale.x, transform.localScale.y, transform.localScale.z);
-            jumpController.SetDirection(-currentDirection);
-        }
-    }
-    else if (grappleController != null && grappleController.IsCharging())
-    {
-        effectiveInput = grappleController.GetStoredHorizontalInput();
-        currentDirection = grappleController.GetDirection();
+        bool isJumpMode = modeController.GetCurrentMode() == PlayerModeController.PlayerMode.Jump;
         
-        if (Mathf.Abs(effectiveInput) > 0.1f && effectiveInput * currentDirection < 0)
+        if (isJumpMode && jumpController.IsChargingJump())
         {
-            transform.localScale = new Vector3(-transform.localScale.x, transform.localScale.y, transform.localScale.z);
-            grappleController.SetDirection(-currentDirection);
+            effectiveInput = jumpController.GetStoredHorizontalInput();
+            currentDirection = jumpController.GetDirection();
+            
+            if (Mathf.Abs(effectiveInput) > 0.1f && effectiveInput * currentDirection < 0)
+            {
+                transform.localScale = new Vector3(-transform.localScale.x, transform.localScale.y, transform.localScale.z);
+                jumpController.SetDirection(-currentDirection);
+                
+                if (grappleController != null)
+                    grappleController.SetDirection(-currentDirection);
+            }
         }
-    }
-    else
-    {
-        // Normal movement
-        effectiveInput = movementController.GetHorizontalInput();
-        currentDirection = transform.localScale.x > 0 ? 1 : -1;
-        
-        if (Mathf.Abs(effectiveInput) > 0.1f && effectiveInput * currentDirection < 0)
+        else if (!isJumpMode && grappleController != null && grappleController.IsCharging())
         {
-            transform.localScale = new Vector3(-transform.localScale.x, transform.localScale.y, transform.localScale.z);
+            effectiveInput = grappleController.GetStoredHorizontalInput();
+            currentDirection = grappleController.GetDirection();
+            
+            if (Mathf.Abs(effectiveInput) > 0.1f && effectiveInput * currentDirection < 0)
+            {
+                transform.localScale = new Vector3(-transform.localScale.x, transform.localScale.y, transform.localScale.z);
+                grappleController.SetDirection(-currentDirection);
+                
+                jumpController.SetDirection(-currentDirection);
+            }
         }
+        else
+        {
+            effectiveInput = movementController.GetHorizontalInput();
+            currentDirection = transform.localScale.x > 0 ? 1 : -1;
+            
+            if (Mathf.Abs(effectiveInput) > 0.1f && effectiveInput * currentDirection < 0)
+            {
+                transform.localScale = new Vector3(-transform.localScale.x, transform.localScale.y, transform.localScale.z);
+                
+                jumpController.SetDirection(-currentDirection);
+                if (grappleController != null)
+                    grappleController.SetDirection(-currentDirection);
+            }
+        }
+
+        if (canvasTransform != null)
+        {
+            canvasTransform.localScale = new Vector3(-transform.localScale.x, transform.localScale.y, transform.localScale.z);
+        }
+
+        jumpUIController.UpdateJumpArrows(jumpController.IsChargingJump(),
+                                        jumpController.GetStoredHorizontalInput(),
+                                        jumpController.GetCurrentJumpForce());
     }
 
-    if (canvasTransform != null)
-    {
-        canvasTransform.localScale = new Vector3(-transform.localScale.x, transform.localScale.y, transform.localScale.z);
-    }
-
-    jumpUIController.UpdateJumpArrows(jumpController.IsChargingJump(),
-                                    jumpController.GetStoredHorizontalInput(),
-                                    jumpController.GetCurrentJumpForce());
-}
     public void SetGrappling(bool grappling)
     {
         isGrappling = grappling;

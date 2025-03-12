@@ -50,7 +50,6 @@ public class PlayerInputController : MonoBehaviour
             HandleButtonInput();
         }
 
-        // Stop movement during charging for both jump and grapple
         if (jumpController.IsChargingJump() || 
             (grappleController != null && grappleController.IsCharging()))
         {
