@@ -20,12 +20,9 @@ public class GrapplingGun : MonoBehaviour
     public SpringJoint2D m_springJoint2D;
     public Rigidbody2D m_rigidbody;
 
-    [Header("Rotation (Keyboard Only):")]
-    [SerializeField] private float grappleRotationSpeed = 90f;
-
     [Header("Distance Settings:")]
     [SerializeField] private bool hasMaxDistance = false;
-    [SerializeField] private float maxDistnace = 20f;
+    [SerializeField] public float maxDistnace = 20f;
 
     private enum LaunchType
     {
@@ -46,7 +43,7 @@ public class GrapplingGun : MonoBehaviour
     [HideInInspector] public Vector2 grapplePoint;
     [HideInInspector] public Vector2 grappleDistanceVector;
 
-    private bool validGrapple = false;
+    [HideInInspector] public bool validGrapple = false;
 
     private void Start()
     {
@@ -56,29 +53,8 @@ public class GrapplingGun : MonoBehaviour
 
     private void Update()
     {
-        float rotationInput = 0f;
-        if (Input.GetKey(KeyCode.A))
-            rotationInput = 1f;
-        else if (Input.GetKey(KeyCode.D))
-            rotationInput = -1f;
-        gunPivot.Rotate(0, 0, rotationInput * grappleRotationSpeed * Time.deltaTime);
-
-        Vector2 aimDirection = gunPivot.right;
-
-        if (Input.GetButtonDown("Jump"))
-        {
-            SetGrapplePoint(aimDirection);
-            Grapple();
-        }
-
-        else if (Input.GetButtonUp("Jump"))
-        {
-            StopAllCoroutines();
-            grappleRope.enabled = false;
-            m_springJoint2D.enabled = false;
-            m_rigidbody.gravityScale = 4;
-        }
-
+        // Removed keyboard rotation control
+        
         if (launchToPoint && grappleRope.enabled && launchType == LaunchType.Transform_Launch)
         {
             Vector2 firePointDistance = firePoint.position - gunHolder.localPosition;
@@ -87,7 +63,7 @@ public class GrapplingGun : MonoBehaviour
         }
     }
 
-    void SetGrapplePoint(Vector2 direction)
+    public void SetGrapplePoint(Vector2 direction)
     {
         RaycastHit2D hit = Physics2D.Raycast(firePoint.position, direction, maxDistnace);
         if (hit.collider != null && (hit.transform.gameObject.layer == grappableLayerNumber || grappleToAll))

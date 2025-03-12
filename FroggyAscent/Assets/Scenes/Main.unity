@@ -399,7 +399,6 @@ MonoBehaviour:
   firePoint: {fileID: 2130081748}
   m_springJoint2D: {fileID: 1944464481}
   m_rigidbody: {fileID: 1944464470}
-  grappleRotationSpeed: 90
   hasMaxDistance: 1
   maxDistnace: 12
   launchToPoint: 1
@@ -410,6 +409,7 @@ MonoBehaviour:
   targetFrequncy: 1
   grapplePoint: {x: 0, y: 0}
   grappleDistanceVector: {x: 0, y: 0}
+  validGrapple: 0
 --- !u!61 &88406387
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -6173,7 +6173,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -42.8, y: -3.37}
+  m_AnchoredPosition: {x: -42.8, y: -3.8}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &545494177
@@ -15241,7 +15241,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &731085906
 Transform:
   m_ObjectHideFlags: 0
@@ -27046,7 +27046,9 @@ GameObject:
   - component: {fileID: 1944464480}
   - component: {fileID: 1944464481}
   - component: {fileID: 1944464479}
+  - component: {fileID: 1944464491}
   - component: {fileID: 1944464482}
+  - component: {fileID: 1944464490}
   - component: {fileID: 1944464484}
   - component: {fileID: 1944464489}
   - component: {fileID: 1944464488}
@@ -27054,8 +27056,6 @@ GameObject:
   - component: {fileID: 1944464485}
   - component: {fileID: 1944464483}
   - component: {fileID: 1944464487}
-  - component: {fileID: 1944464491}
-  - component: {fileID: 1944464490}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -27426,12 +27426,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a4ae028343777446da7d7bdec059ef95, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  minAngle: -45
-  maxAngle: 45
-  chargeRate: 90
-  grappleSpeed: 15
-  pullForce: 10
-  maxGrappleDistance: 15
+  minAngle: 0
+  maxAngle: 90
+  maxChargeTime: 1.5
+  grapplingGun: {fileID: 88406386}
+  aimLineRenderer: {fileID: 0}
+  aimLinePoints: 20
+  aimLineLength: 5
 --- !u!114 &1944464491
 MonoBehaviour:
   m_ObjectHideFlags: 0
