@@ -27447,6 +27447,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   jumpController: {fileID: 0}
   grappleController: {fileID: 0}
+  collisionController: {fileID: 0}
 --- !u!1 &1971905925
 GameObject:
   m_ObjectHideFlags: 0

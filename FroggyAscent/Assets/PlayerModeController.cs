@@ -12,15 +12,35 @@ public class PlayerModeController : MonoBehaviour
     
     public PlayerJumpController jumpController;
     public PlayerGrappleController grappleController;
+    public PlayerCollisionController collisionController;
 
-    public void Awake()
+    private void Awake()
     {
         jumpController = GetComponent<PlayerJumpController>();
         grappleController = GetComponent<PlayerGrappleController>();
+        collisionController = GetComponent<PlayerCollisionController>();
     }
 
-    public void ToggleMode()
+    public bool ToggleMode()
     {
+        if (!collisionController.IsGrounded())
+        {
+            Debug.Log("Cannot switch modes while not grounded!");
+            return false;
+        }
+        
+        if (jumpController.IsJumping() || jumpController.IsChargingJump())
+        {
+            Debug.Log("Cannot switch modes while jumping or charging a jump!");
+            return false;
+        }
+        
+        if (grappleController.GetCurrentState() != PlayerGrappleController.GrappleState.Idle)
+        {
+            Debug.Log("Cannot switch modes while using grappling hook!");
+            return false;
+        }
+        
         if (currentMode == PlayerMode.Jump)
         {
             currentMode = PlayerMode.Grapple;
@@ -35,6 +55,8 @@ public class PlayerModeController : MonoBehaviour
             grappleController.enabled = false;
             Debug.Log("Switched to Jump Mode"); 
         }
+        
+        return true;
     }
     
     public PlayerMode GetCurrentMode()
