@@ -6,6 +6,9 @@ public class PlayerGrappleController : MonoBehaviour
     public float minAngle = -45f;
     public float maxAngle = 45f;
     public float maxChargeTime = 1.5f; // Maximum charge time in seconds
+    
+    [Header("Input Buffer Settings")]
+    public float inputBufferDuration = 0.2f;
 
     [Header("References")]
     public GrapplingGun grapplingGun;
@@ -18,6 +21,20 @@ public class PlayerGrappleController : MonoBehaviour
     private float chargeAmount = 0f;
     private bool isFacingRight = true;
     private Vector2 shootDirection;
+    
+    // Input buffer variables
+    private float storedHorizontalInput = 0f;
+    private float bufferedHorizontalInput = 0f;
+    private float inputBufferTimer = 0f;
+    private bool isBufferActive = false;
+    
+    // Direction handling
+    private int direction = 1; // 1 for right, -1 for left
+
+    // Component references
+    private PlayerMovementController movementController;
+    private Rigidbody2D rb;
+    private PlayerAnimationController animationController;
 
     public enum GrappleState
     {
@@ -32,6 +49,11 @@ public class PlayerGrappleController : MonoBehaviour
     private void Awake()
     {
         SetupLineRenderer();
+        
+        // Get references to required components
+        movementController = GetComponent<PlayerMovementController>();
+        rb = GetComponent<Rigidbody2D>();
+        animationController = GetComponent<PlayerAnimationController>();
 
         if (aimLineRenderer)
         {
@@ -104,6 +126,19 @@ public class PlayerGrappleController : MonoBehaviour
         {
             ReleaseGrapple();
         }
+        
+        // Update input buffer timer
+        if (isBufferActive && inputBufferTimer > 0f)
+        {
+            inputBufferTimer -= Time.deltaTime;
+            
+            if (inputBufferTimer <= 0f && currentState == GrappleState.Charging)
+            {
+                // Buffer expired, reset to no input
+                storedHorizontalInput = 0f;
+                isBufferActive = false;
+            }
+        }
     }
 
     public void StartCharging()
@@ -113,6 +148,19 @@ public class PlayerGrappleController : MonoBehaviour
         currentState = GrappleState.Charging;
         chargeAmount = 0f;
         currentAngle = 0f;
+        storedHorizontalInput = 0f;
+        bufferedHorizontalInput = 0f;
+        inputBufferTimer = 0f;
+        isBufferActive = false;
+        
+        // Set initial direction from current scale
+        direction = transform.localScale.x > 0 ? 1 : -1;
+        
+        // Stop movement when charging
+        if (movementController != null)
+        {
+            movementController.Stop();
+        }
 
         // Show aim line
         if (aimLineRenderer)
@@ -124,105 +172,209 @@ public class PlayerGrappleController : MonoBehaviour
     }
 
     public void ChargeGrapple(float horizontalInput)
-{
-    if (currentState != GrappleState.Charging) return;
-    
-    // Increase charge amount over time
-    chargeAmount += Time.deltaTime / maxChargeTime;
-    chargeAmount = Mathf.Clamp01(chargeAmount);
-    
-    // Calculate angle based on charge and horizontal input
-    float targetAngle = Mathf.Lerp(0, maxAngle, chargeAmount);
-    
-    // Check facing direction by scale.x
-    bool isPlayerFacingLeft = transform.localScale.x < 0;
-    
-    if (Mathf.Abs(horizontalInput) > 0.1f)
     {
-        // Same logic regardless of facing direction
-        // Right input = down, left input = up
-        currentAngle = horizontalInput > 0 ? -targetAngle : targetAngle;
-    }
-    else
-    {
-        // No horizontal input -> angle goes up as charge increases
-        currentAngle = Mathf.Lerp(0, 80, chargeAmount);
-    }
-    
-    // Apply rotation to gun pivot
-    if (grapplingGun && grapplingGun.gunPivot)
-    {
-        // Reset rotation
-        grapplingGun.gunPivot.localRotation = Quaternion.identity;
+        if (currentState != GrappleState.Charging) return;
         
-        // Same rotation regardless of facing direction
-        grapplingGun.gunPivot.Rotate(0, 0, currentAngle);
+        // Stop movement during charging
+        if (movementController != null)
+        {
+            movementController.Stop();
+        }
+        
+        // Increase charge amount over time
+        chargeAmount += Time.deltaTime / maxChargeTime;
+        chargeAmount = Mathf.Clamp01(chargeAmount);
+        
+        // Input handling with buffer
+        if (!Mathf.Approximately(horizontalInput, 0f))
+        {
+            // Player is actively providing input
+            isBufferActive = false;
+            
+            // Store the input for direction flipping in PlayerController
+            storedHorizontalInput = horizontalInput;
+            
+            // Check for direction change - just like in the jump controller
+            if (horizontalInput * direction < 0)
+            {
+                // Input is opposite to current direction, let PlayerController handle the flip
+                // Note: we don't flip here, this happens in PlayerController's FlipSprite() method
+            }
+            
+            // Check if we need to buffer for direction changes
+            if (inputBufferTimer <= 0)
+            {
+                bufferedHorizontalInput = horizontalInput;
+            }
+        }
+        else if (!isBufferActive && !Mathf.Approximately(storedHorizontalInput, 0f))
+        {
+            // Player just released input, start buffer
+            bufferedHorizontalInput = storedHorizontalInput;
+            inputBufferTimer = inputBufferDuration;
+            isBufferActive = true;
+        }
+        
+        // Calculate angle based on stored input
+        float targetAngle = Mathf.Lerp(0, maxAngle, chargeAmount);
+        float maxGrappleAngle = 80f; // Maximum angle for directional input
+        
+        // We'll use stored horizontal input to determine angle
+        if (Mathf.Abs(storedHorizontalInput) > 0.1f)
+        {
+            // For directional input, cap at 80 degrees
+            if (storedHorizontalInput > 0)
+            {
+                // Right input = angle down
+                 currentAngle = Mathf.Min(targetAngle, maxGrappleAngle);
+            }
+            else
+            {
+                // Left input = angle up
+                currentAngle = Mathf.Min(targetAngle, maxGrappleAngle);
+            }
+        }
+        else
+        {
+            // No horizontal input -> point straight up (90 degrees)
+            currentAngle = 90f;
+        }
+        
+        // Apply rotation to gun pivot
+        if (grapplingGun && grapplingGun.gunPivot)
+        {
+            // Reset rotation
+            grapplingGun.gunPivot.localRotation = Quaternion.identity;
+            
+            // Apply rotation based on input direction and facing
+            bool isLeft = direction < 0;
+            
+            if (Mathf.Approximately(currentAngle, 90f))
+            {
+                // Straight up (90 degrees)
+                grapplingGun.gunPivot.Rotate(0, 0, 90f);
+            }
+            else if (storedHorizontalInput > 0)
+            {
+                // Right input - angle down
+                grapplingGun.gunPivot.Rotate(0, 0, isLeft ? currentAngle : currentAngle);
+            }
+            else if (storedHorizontalInput < 0)
+            {
+                // Left input - angle up
+                grapplingGun.gunPivot.Rotate(0, 0, isLeft ? currentAngle : currentAngle);
+            }
+        }
     }
-}
+
+    public int GetDirection()
+    {
+        return direction;
+    }
+    
+    public void SetDirection(int newDirection)
+    {
+        direction = newDirection;
+    }
 
     private void CalculateShootDirection()
     {
-        // Get the pivot's "right" direction
-        Vector2 pivotDirection = grapplingGun.gunPivot.right;
-
-        // When facing left, we need to flip the X component of the direction
-        if (!isFacingRight)
+        float angleToUse;
+        
+        // If no horizontal input, always shoot straight up regardless of chargeAmount
+        if (Mathf.Approximately(storedHorizontalInput, 0f))
         {
-            pivotDirection = new Vector2(-pivotDirection.x, pivotDirection.y);
+            angleToUse = 90f; // Straight up
         }
-
-        shootDirection = pivotDirection;
+        else
+        {
+            // Use the absolute value to avoid negative angles
+            angleToUse = Mathf.Abs(currentAngle);
+        }
+        
+        // Convert to radians
+        float angleInRadians = angleToUse * Mathf.Deg2Rad;
+        
+        // Check facing direction from our direction variable
+        bool isPlayerFacingLeft = direction < 0;
+        
+        // For straight up (90 degrees), cos is 0 and sin is 1
+        if (Mathf.Approximately(angleToUse, 90f))
+        {
+            shootDirection = new Vector2(0f, 1f);
+        }
+        else if (storedHorizontalInput > 0)
+        {
+            // Right input - shoot down-right or down-left based on facing
+            if (!isPlayerFacingLeft)
+            {
+                shootDirection = new Vector2(
+                    Mathf.Cos(angleInRadians), 
+                    Mathf.Sin(angleInRadians) // Negative sin to go downward
+                );
+            }
+            else
+            {
+                shootDirection = new Vector2(
+                    Mathf.Cos(angleInRadians), 
+                    Mathf.Sin(angleInRadians) // Negative sin to go downward
+                );
+            }
+        }
+        else if (!isPlayerFacingLeft)
+        {
+            // When facing right with positive angle
+            shootDirection = new Vector2(
+                Mathf.Cos(angleInRadians), 
+                Mathf.Sin(angleInRadians)
+            );
+        }
+        else
+        {
+            // When facing left with positive angle
+            shootDirection = new Vector2(
+                -Mathf.Cos(angleInRadians), 
+                Mathf.Sin(angleInRadians)
+            );
+        }
+        
+        // Normalize to ensure consistent length
+        shootDirection.Normalize();
     }
 
     public void ShootGrapple()
-{
-    if (currentState != GrappleState.Charging) return;
-    
-    // Hide aim line
-    if (aimLineRenderer)
-        aimLineRenderer.enabled = false;
-    
-    currentState = GrappleState.Shooting;
-    
-    // Check facing direction
-    bool isPlayerFacingLeft = transform.localScale.x < 0;
-    
-    // Calculate the angle in radians
-    float angleInRadians = currentAngle * Mathf.Deg2Rad;
-    
-    // Calculate direction based on facing and angle
-    Vector2 direction;
-    if (!isPlayerFacingLeft)
     {
-        // When facing right, use standard trig
-        direction = new Vector2(
-            Mathf.Cos(angleInRadians), 
-            Mathf.Sin(angleInRadians)
-        );
-    }
-    else
-    {
-        // When facing left, mirror the X component
-        direction = new Vector2(
-            -Mathf.Cos(angleInRadians), 
-            Mathf.Sin(angleInRadians)
-        );
-    }
-    
-    // Let the GrapplingGun handle everything
-    if (grapplingGun)
-    {
-        grapplingGun.SetGrapplePoint(direction);
-        grapplingGun.Grapple();
+        if (currentState != GrappleState.Charging) return;
         
-        // Check if connected
-        if (grapplingGun.m_springJoint2D.enabled)
+        // Hide aim line
+        if (aimLineRenderer)
+            aimLineRenderer.enabled = false;
+        
+        currentState = GrappleState.Shooting;
+        
+        // Calculate the shoot direction
+        CalculateShootDirection();
+        
+        // Let the GrapplingGun handle everything
+        if (grapplingGun)
         {
-            currentState = GrappleState.Connected;
-            PullTowardsGrapple();
+            grapplingGun.SetGrapplePoint(shootDirection);
+            grapplingGun.Grapple();
+            
+            // Check if connected
+            if (grapplingGun.m_springJoint2D.enabled)
+            {
+                currentState = GrappleState.Connected;
+                PullTowardsGrapple();
+            }
         }
+        
+        // Reset input buffers
+        storedHorizontalInput = 0f;
+        bufferedHorizontalInput = 0f;
+        inputBufferTimer = 0f;
+        isBufferActive = false;
     }
-}
 
     public void PullTowardsGrapple()
     {
@@ -259,48 +411,87 @@ public class PlayerGrappleController : MonoBehaviour
         currentState = GrappleState.Idle;
     }
 
-private void DrawAimLine()
-{
-    if (!aimLineRenderer || !grapplingGun || !grapplingGun.firePoint) return;
-    
-    // Check facing direction
-    bool isPlayerFacingLeft = transform.localScale.x < 0;
-    
-    // Calculate the angle in radians
-    float angleInRadians = currentAngle * Mathf.Deg2Rad;
-    
-    // Calculate direction based on facing and angle
-    Vector2 direction;
-    if (!isPlayerFacingLeft)
+    private void DrawAimLine()
     {
-        // When facing right, use standard trig
-        direction = new Vector2(
-            Mathf.Cos(angleInRadians), 
-            Mathf.Sin(angleInRadians)
-        );
+        if (!aimLineRenderer || !grapplingGun || !grapplingGun.firePoint) return;
+        
+        // Get a temporary direction vector to use for the aim line
+        Vector2 direction;
+        
+        // If no horizontal input, always point straight up
+        if (Mathf.Approximately(storedHorizontalInput, 0f))
+        {
+            direction = new Vector2(0f, 1f);
+        }
+        else
+        {
+            // Similar logic to CalculateShootDirection to ensure consistency
+            float angleToUse = Mathf.Abs(currentAngle);
+            float angleInRadians = angleToUse * Mathf.Deg2Rad;
+            bool isPlayerFacingLeft = this.direction < 0; // Use this.direction to refer to class member
+            
+            if (storedHorizontalInput > 0)
+            {
+                // Right input - angle down
+                if (!isPlayerFacingLeft)
+                {
+                    direction = new Vector2(
+                        Mathf.Cos(angleInRadians), 
+                        Mathf.Sin(angleInRadians) // Negative sin for downward
+                    );
+                }
+                else
+                {
+                    direction = new Vector2(
+                        Mathf.Cos(angleInRadians), 
+                        Mathf.Sin(angleInRadians) // Negative sin for downward
+                    );
+                }
+            }
+            else if (!isPlayerFacingLeft)
+            {
+                // When facing right with positive angle
+                direction = new Vector2(
+                    Mathf.Cos(angleInRadians), 
+                    Mathf.Sin(angleInRadians)
+                );
+            }
+            else
+            {
+                // When facing left with positive angle
+                direction = new Vector2(
+                    -Mathf.Cos(angleInRadians), 
+                    Mathf.Sin(angleInRadians)
+                );
+            }
+        }
+        
+        // Normalize the direction
+        direction.Normalize();
+        
+        Vector3 startPoint = grapplingGun.firePoint.position;
+        float lineLength = grapplingGun.maxDistnace > 0 ? grapplingGun.maxDistnace : aimLineLength;
+        
+        for (int i = 0; i < aimLinePoints; i++)
+        {
+            float t = i / (float)(aimLinePoints - 1);
+            Vector3 point = startPoint + (Vector3)(direction * lineLength * t);
+            aimLineRenderer.SetPosition(i, point);
+        }
     }
-    else
-    {
-        // When facing left, mirror the X component
-        direction = new Vector2(
-            -Mathf.Cos(angleInRadians), 
-            Mathf.Sin(angleInRadians)
-        );
-    }
-    
-    Vector3 startPoint = grapplingGun.firePoint.position;
-    float lineLength = grapplingGun.maxDistnace > 0 ? grapplingGun.maxDistnace : aimLineLength;
-    
-    for (int i = 0; i < aimLinePoints; i++)
-    {
-        float t = i / (float)(aimLinePoints - 1);
-        Vector3 point = startPoint + (Vector3)(direction * lineLength * t);
-        aimLineRenderer.SetPosition(i, point);
-    }
-}
 
     public GrappleState GetCurrentState()
     {
         return currentState;
+    }
+    
+    public bool IsCharging()
+    {
+        return currentState == GrappleState.Charging;
+    }
+    
+    public float GetStoredHorizontalInput()
+    {
+        return storedHorizontalInput;
     }
 }
