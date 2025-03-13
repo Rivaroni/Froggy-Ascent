@@ -411,16 +411,45 @@ MonoBehaviour:
   launchToPoint: 1
   launchType: 1
   launchSpeed: 0.8
+  useDynamicLaunchSpeed: 1
+  minLaunchSpeed: 0.75
+  maxLaunchSpeed: 1
+  minLaunchDistance: 5
+  maxLaunchDistance: 13
+  launchSpeedCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
   autoConfigureDistance: 0
   targetDistance: 3
   targetFrequncy: 1
-  grapplePoint: {x: 0, y: 0}
-  grappleDistanceVector: {x: 0, y: 0}
-  validGrapple: 0
-  hitObject: {fileID: 0}
-  attachedPlatform: {fileID: 0}
-  localAttachPoint: {x: 0, y: 0}
-  isAttachedToMovingPlatform: 0
+  grapplePoint: {x: 2.501203, y: -14.57085}
+  grappleDistanceVector: {x: 4.678606, y: 7.444149}
+  validGrapple: 1
+  hitObject: {fileID: 527935533}
+  attachedPlatform: {fileID: 527935534}
+  localAttachPoint: {x: 2.0055213, y: -13.170851}
+  isAttachedToMovingPlatform: 1
 --- !u!61 &88406387
 BoxCollider2D:
   m_ObjectHideFlags: 0

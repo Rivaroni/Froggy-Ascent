@@ -41,7 +41,15 @@ public class GrapplingGun : MonoBehaviour
     [Header("Launching:")]
     [SerializeField] private bool launchToPoint = true;
     [SerializeField] private LaunchType launchType = LaunchType.Physics_Launch;
-    [SerializeField] private float launchSpeed = 1f;
+    [SerializeField] private float launchSpeed = 0.8f;
+
+    [Header("Dynamic Launch Speed:")]
+    [SerializeField] private bool useDynamicLaunchSpeed = true;
+    [SerializeField] private float minLaunchSpeed = 0.8f;
+    [SerializeField] private float maxLaunchSpeed = 2.0f;
+    [SerializeField] private float minLaunchDistance = 5f;
+    [SerializeField] private float maxLaunchDistance = 15f;
+    [SerializeField] private AnimationCurve launchSpeedCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
 
     [Header("No Launch To Point:")]
     [SerializeField] private bool autoConfigureDistance = false;
@@ -57,10 +65,13 @@ public class GrapplingGun : MonoBehaviour
     [HideInInspector] public Vector2 localAttachPoint;
     [HideInInspector] public bool isAttachedToMovingPlatform = false;
 
+    private float currentLaunchSpeed;
+
     private void Start()
     {
         grappleRope.enabled = false;
         m_springJoint2D.enabled = false;
+        currentLaunchSpeed = launchSpeed;
     }
 
     private void Update()
@@ -74,7 +85,7 @@ public class GrapplingGun : MonoBehaviour
         {
             Vector2 firePointDistance = firePoint.position - gunHolder.localPosition;
             Vector2 targetPos = grapplePoint - firePointDistance;
-            gunHolder.position = Vector2.Lerp(gunHolder.position, targetPos, Time.deltaTime * launchSpeed);
+            gunHolder.position = Vector2.Lerp(gunHolder.position, targetPos, Time.deltaTime * currentLaunchSpeed);
         }
     }
 
@@ -139,6 +150,34 @@ public class GrapplingGun : MonoBehaviour
         
         grappleDistanceVector = grapplePoint - (Vector2)gunPivot.position;
         grappleRope.enabled = true;
+        
+        // Calculate dynamic launch speed based on distance
+        if (useDynamicLaunchSpeed && validGrapple)
+        {
+            float grappleDistance = grappleDistanceVector.magnitude;
+            CalculateLaunchSpeed(grappleDistance);
+        }
+        else
+        {
+            currentLaunchSpeed = launchSpeed;
+        }
+    }
+
+    private void CalculateLaunchSpeed(float distance)
+    {
+        // Clamp the distance between min and max launch distance
+        float clampedDistance = Mathf.Clamp(distance, minLaunchDistance, maxLaunchDistance);
+        
+        // Calculate normalized distance (0 to 1)
+        float normalizedDistance = (clampedDistance - minLaunchDistance) / (maxLaunchDistance - minLaunchDistance);
+        
+        // Apply animation curve for more control
+        float curveValue = launchSpeedCurve.Evaluate(normalizedDistance);
+        
+        // Calculate final launch speed
+        currentLaunchSpeed = Mathf.Lerp(minLaunchSpeed, maxLaunchSpeed, curveValue);
+        
+        Debug.Log($"Grapple distance: {distance:F2}m, Launch speed: {currentLaunchSpeed:F2}");
     }
 
     private void SetInvalidGrapple(Vector2 direction)
@@ -176,7 +215,8 @@ public class GrapplingGun : MonoBehaviour
                         m_springJoint2D.connectedAnchor = grapplePoint;
                         Vector2 distanceVector = firePoint.position - gunHolder.position;
                         m_springJoint2D.distance = distanceVector.magnitude;
-                        m_springJoint2D.frequency = launchSpeed;
+                        // Use the dynamic launch speed for spring frequency
+                        m_springJoint2D.frequency = currentLaunchSpeed;
                         m_springJoint2D.enabled = true;
                         break;
                     case LaunchType.Transform_Launch:
@@ -223,6 +263,9 @@ public class GrapplingGun : MonoBehaviour
         {
             m_springJoint2D.enabled = false;
         }
+        
+        // Reset current launch speed
+        currentLaunchSpeed = launchSpeed;
     }
 
     private void OnDrawGizmosSelected()
@@ -245,6 +288,16 @@ public class GrapplingGun : MonoBehaviour
                     Gizmos.color = new Color(grapplePointColor.r, grapplePointColor.g, grapplePointColor.b, 0.3f);
                     Gizmos.DrawWireSphere(firePoint.position, maxDistnace + grapplePointRadius);
                 }
+            }
+            
+            // Draw grapple distance ranges
+            if (useDynamicLaunchSpeed)
+            {
+                Gizmos.color = Color.yellow;
+                Gizmos.DrawWireSphere(firePoint.position, minLaunchDistance);
+                
+                Gizmos.color = Color.red;
+                Gizmos.DrawWireSphere(firePoint.position, maxLaunchDistance);
             }
         }
         
