@@ -181,6 +181,13 @@ public class PlayerGrappleController : MonoBehaviour
             movementController.Stop();
         }
 
+        if (animationController != null)
+        {
+            animationController.TriggerJumpStart();
+            animationController.SetWalking(false);
+            animationController.SetHit(false);
+        }
+
         if (aimLineRenderer)
             aimLineRenderer.enabled = true;
 
@@ -239,6 +246,7 @@ public class PlayerGrappleController : MonoBehaviour
             
             if (horizontalInput * direction < 0)
             {
+                // Direction flip is handled by PlayerController
             }
             
             if (inputBufferTimer <= 0)
@@ -375,6 +383,12 @@ public class PlayerGrappleController : MonoBehaviour
         
         currentState = GrappleState.Shooting;
         
+        //TODO: replace this with a tongue/grapple-specific animation later
+        if (animationController != null)
+        {
+            animationController.TriggerJump();
+        }
+        
         CalculateShootDirection();
         
         if (grapplingGun)
@@ -384,6 +398,12 @@ public class PlayerGrappleController : MonoBehaviour
             if (grapplingGun.validGrapple && grapplingGun.hitObject != null)
             {
                 Debug.Log($"Grappled to: {grapplingGun.hitObject.name} | Layer: {LayerMask.LayerToName(grapplingGun.hitObject.layer)}");
+                
+                if (grapplingGun.hitObject.CompareTag("MovingPlatform"))
+                {
+                    transform.parent = grapplingGun.hitObject.transform;
+                    Debug.Log("Parented to moving platform via grapple");
+                }
             }
             else
             {
@@ -424,6 +444,12 @@ public class PlayerGrappleController : MonoBehaviour
         if (currentState != GrappleState.Pulling && currentState != GrappleState.Connected)
             return;
 
+        if (transform.parent != null && transform.parent.CompareTag("MovingPlatform"))
+        {
+            transform.parent = null;
+            Debug.Log("Detached from moving platform");
+        }
+
         if (grapplingGun)
         {
             grapplingGun.grappleRope.enabled = false;
@@ -450,6 +476,12 @@ public class PlayerGrappleController : MonoBehaviour
 
         if (firePointSprite != null)
             firePointSprite.enabled = false;
+            
+        if (animationController != null)
+        {
+            animationController.TriggerCancelJumpCharge();
+            animationController.ResetJumpStartTrigger();
+        }
             
         storedHorizontalInput = 0f;
         bufferedHorizontalInput = 0f;
