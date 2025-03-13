@@ -4,7 +4,7 @@ using UnityEngine;
 
 public class GrapplingHook : MonoBehaviour
 {
-  [Header("General Refernces:")]
+    [Header("General Refernces:")]
     public GrapplingGun grapplingGun;
     public LineRenderer m_lineRenderer;
 
@@ -25,7 +25,8 @@ public class GrapplingHook : MonoBehaviour
 
     [HideInInspector] public bool isGrappling = true;
 
-    bool strightLine = true;
+    bool strightLine = false;
+    private Vector2 lastGrapplePoint;
 
     private void OnEnable()
     {
@@ -33,9 +34,9 @@ public class GrapplingHook : MonoBehaviour
         m_lineRenderer.positionCount = percision;
         waveSize = StartWaveSize;
         strightLine = false;
+        lastGrapplePoint = Vector2.zero;
 
         LinePointsToFirePoint();
-
         m_lineRenderer.enabled = true;
     }
 
@@ -56,6 +57,17 @@ public class GrapplingHook : MonoBehaviour
     private void Update()
     {
         moveTime += Time.deltaTime;
+        
+        if (strightLine && grapplingGun.isAttachedToMovingPlatform)
+        {
+            Vector2 currentGrapplePoint = grapplingGun.grapplePoint;
+            if (Vector2.Distance(lastGrapplePoint, currentGrapplePoint) > 0.1f)
+            {
+                grapplingGun.grappleDistanceVector = currentGrapplePoint - (Vector2)grapplingGun.gunPivot.position;
+            }
+            lastGrapplePoint = currentGrapplePoint;
+        }
+        
         DrawRope();
     }
 
@@ -63,9 +75,14 @@ public class GrapplingHook : MonoBehaviour
     {
         if (!strightLine)
         {
-            if (m_lineRenderer.GetPosition(percision - 1).x == grapplingGun.grapplePoint.x)
+            float endPointDistance = Vector2.Distance(
+                m_lineRenderer.GetPosition(percision - 1),
+                grapplingGun.grapplePoint);
+                
+            if (endPointDistance < 0.5f)
             {
                 strightLine = true;
+                lastGrapplePoint = grapplingGun.grapplePoint;
             }
             else
             {
@@ -79,6 +96,7 @@ public class GrapplingHook : MonoBehaviour
                 grapplingGun.Grapple();
                 isGrappling = true;
             }
+            
             if (waveSize > 0)
             {
                 waveSize -= Time.deltaTime * straightenLineSpeed;
@@ -87,9 +105,7 @@ public class GrapplingHook : MonoBehaviour
             else
             {
                 waveSize = 0;
-
                 if (m_lineRenderer.positionCount != 2) { m_lineRenderer.positionCount = 2; }
-
                 DrawRopeNoWaves();
             }
         }

@@ -44,6 +44,10 @@ public class GrapplingGun : MonoBehaviour
     [HideInInspector] public Vector2 grappleDistanceVector;
     [HideInInspector] public bool validGrapple = false;
     [HideInInspector] public GameObject hitObject = null;
+    
+    [HideInInspector] public Transform attachedPlatform = null;
+    [HideInInspector] public Vector2 localAttachPoint;
+    [HideInInspector] public bool isAttachedToMovingPlatform = false;
 
     private void Start()
     {
@@ -53,6 +57,11 @@ public class GrapplingGun : MonoBehaviour
 
     private void Update()
     {
+        if (isAttachedToMovingPlatform && attachedPlatform != null)
+        {
+            UpdateGrapplePointPosition();
+        }
+
         if (launchToPoint && grappleRope.enabled && launchType == LaunchType.Transform_Launch)
         {
             Vector2 firePointDistance = firePoint.position - gunHolder.localPosition;
@@ -61,16 +70,38 @@ public class GrapplingGun : MonoBehaviour
         }
     }
 
+    private void UpdateGrapplePointPosition()
+    {
+        grapplePoint = (Vector2)attachedPlatform.TransformPoint(localAttachPoint);
+        
+        grappleDistanceVector = grapplePoint - (Vector2)gunPivot.position;
+        
+        if (m_springJoint2D && m_springJoint2D.enabled)
+        {
+            m_springJoint2D.connectedAnchor = grapplePoint;
+        }
+    }
+
     public void SetGrapplePoint(Vector2 direction)
     {
         RaycastHit2D hit = Physics2D.Raycast(firePoint.position, direction, maxDistnace, grappableLayers);
         hitObject = null;
+        isAttachedToMovingPlatform = false;
+        attachedPlatform = null;
         
         if (hit.collider != null && (((1 << hit.transform.gameObject.layer) & grappableLayers) != 0 || grappleToAll))
         {
             validGrapple = true;
             grapplePoint = hit.point;
             hitObject = hit.transform.gameObject;
+            
+            if (hitObject.CompareTag("MovingPlatform"))
+            {
+                isAttachedToMovingPlatform = true;
+                attachedPlatform = hitObject.transform;
+                localAttachPoint = attachedPlatform.InverseTransformPoint(hit.point);
+            }
+            
             Debug.Log($"Grappled to: {hitObject.name} | Layer: {LayerMask.LayerToName(hitObject.layer)}");
         }
         else
@@ -79,6 +110,7 @@ public class GrapplingGun : MonoBehaviour
             grapplePoint = (Vector2)firePoint.position + direction * maxDistnace;
             Debug.Log("Grapple missed or invalid target");
         }
+        
         grappleDistanceVector = grapplePoint - (Vector2)gunPivot.position;
         grappleRope.enabled = true;
     }
@@ -137,10 +169,27 @@ public class GrapplingGun : MonoBehaviour
         while (timer < retractDuration)
         {
             timer += Time.deltaTime;
-            grapplePoint = Vector2.Lerp(startPoint, firePoint.position, timer / retractDuration);
+            if (!isAttachedToMovingPlatform)
+            {
+                grapplePoint = Vector2.Lerp(startPoint, firePoint.position, timer / retractDuration);
+            }
             yield return null;
         }
+        
+        isAttachedToMovingPlatform = false;
+        attachedPlatform = null;
         grappleRope.enabled = false;
+    }
+
+    public void ReleaseGrapple()
+    {
+        isAttachedToMovingPlatform = false;
+        attachedPlatform = null;
+        grappleRope.enabled = false;
+        if (m_springJoint2D)
+        {
+            m_springJoint2D.enabled = false;
+        }
     }
 
     private void OnDrawGizmosSelected()
