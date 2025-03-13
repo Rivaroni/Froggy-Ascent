@@ -396,16 +396,21 @@ MonoBehaviour:
   grappableLayers:
     serializedVersion: 2
     m_Bits: 83
+  nonGrappableTags:
+  - Slope
   gunHolder: {fileID: 1944464473}
   gunPivot: {fileID: 2029974938}
   firePoint: {fileID: 2130081748}
   m_springJoint2D: {fileID: 1944464481}
   m_rigidbody: {fileID: 1944464470}
   hasMaxDistance: 1
-  maxDistnace: 12
+  maxDistnace: 13
+  grapplePointRadius: 0.5
+  grapplePointColor: {r: 1, g: 0.5, b: 0, a: 0.5}
+  showGrapplePoint: 0
   launchToPoint: 1
   launchType: 1
-  launchSpeed: 0.05
+  launchSpeed: 0.8
   autoConfigureDistance: 0
   targetDistance: 3
   targetFrequncy: 1
@@ -413,6 +418,9 @@ MonoBehaviour:
   grappleDistanceVector: {x: 0, y: 0}
   validGrapple: 0
   hitObject: {fileID: 0}
+  attachedPlatform: {fileID: 0}
+  localAttachPoint: {x: 0, y: 0}
+  isAttachedToMovingPlatform: 0
 --- !u!61 &88406387
 BoxCollider2D:
   m_ObjectHideFlags: 0

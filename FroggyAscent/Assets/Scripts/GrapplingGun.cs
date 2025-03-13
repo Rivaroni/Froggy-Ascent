@@ -26,6 +26,11 @@ public class GrapplingGun : MonoBehaviour
     [Header("Distance Settings:")]
     [SerializeField] private bool hasMaxDistance = false;
     [SerializeField] public float maxDistnace = 20f;
+    
+    [Header("Grapple Point Settings:")]
+    [SerializeField] private float grapplePointRadius = 0.5f;
+    [SerializeField] private Color grapplePointColor = new Color(1f, 0.5f, 0f, 0.5f);
+    [SerializeField] private bool showGrapplePoint = true;
 
     private enum LaunchType
     {
@@ -87,7 +92,17 @@ public class GrapplingGun : MonoBehaviour
 
     public void SetGrapplePoint(Vector2 direction)
     {
-        RaycastHit2D hit = Physics2D.Raycast(firePoint.position, direction, maxDistnace, grappableLayers);
+        RaycastHit2D hit;
+        
+        if (grapplePointRadius <= 0.05f)
+        {
+            hit = Physics2D.Raycast(firePoint.position, direction, maxDistnace, grappableLayers);
+        }
+        else
+        {
+            hit = Physics2D.CircleCast(firePoint.position, grapplePointRadius, direction, maxDistnace, grappableLayers);
+        }
+        
         hitObject = null;
         isAttachedToMovingPlatform = false;
         attachedPlatform = null;
@@ -115,7 +130,8 @@ public class GrapplingGun : MonoBehaviour
                 }
                 
                 Debug.Log($"Grappled to: {hitObject.name} | Tag: {hitObject.tag} | Layer: {LayerMask.LayerToName(hitObject.layer)}");
-            }        }
+            }
+        }
         else
         {
             SetInvalidGrapple(direction);
@@ -211,10 +227,41 @@ public class GrapplingGun : MonoBehaviour
 
     private void OnDrawGizmosSelected()
     {
-        if (firePoint != null && hasMaxDistance)
+        if (firePoint != null)
         {
-            Gizmos.color = Color.green;
-            Gizmos.DrawWireSphere(firePoint.position, maxDistnace);
+            if (hasMaxDistance)
+            {
+                Gizmos.color = Color.green;
+                Gizmos.DrawWireSphere(firePoint.position, maxDistnace);
+            }
+            
+            if (showGrapplePoint && grapplePointRadius > 0.05f)
+            {
+                Gizmos.color = grapplePointColor;
+                Gizmos.DrawSphere(firePoint.position, grapplePointRadius);
+                
+                if (hasMaxDistance)
+                {
+                    Gizmos.color = new Color(grapplePointColor.r, grapplePointColor.g, grapplePointColor.b, 0.3f);
+                    Gizmos.DrawWireSphere(firePoint.position, maxDistnace + grapplePointRadius);
+                }
+            }
         }
+        
+        if (validGrapple && Application.isPlaying)
+        {
+            Gizmos.color = Color.red;
+            Gizmos.DrawWireSphere(grapplePoint, 0.2f);
+        }
+    }
+    
+    public float GetGrapplePointRadius()
+    {
+        return grapplePointRadius;
+    }
+    
+    public void SetGrapplePointRadius(float radius)
+    {
+        grapplePointRadius = Mathf.Max(0f, radius);
     }
 }
