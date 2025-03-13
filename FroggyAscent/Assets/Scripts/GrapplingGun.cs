@@ -9,7 +9,7 @@ public class GrapplingGun : MonoBehaviour
 
     [Header("Layers Settings:")]
     [SerializeField] private bool grappleToAll = false;
-    [SerializeField] private int grappableLayerNumber = 9;
+    [SerializeField] private LayerMask grappableLayers;
 
     [Header("Transform Ref:")]
     public Transform gunHolder;
@@ -42,8 +42,8 @@ public class GrapplingGun : MonoBehaviour
 
     [HideInInspector] public Vector2 grapplePoint;
     [HideInInspector] public Vector2 grappleDistanceVector;
-
     [HideInInspector] public bool validGrapple = false;
+    [HideInInspector] public GameObject hitObject = null;
 
     private void Start()
     {
@@ -63,16 +63,21 @@ public class GrapplingGun : MonoBehaviour
 
     public void SetGrapplePoint(Vector2 direction)
     {
-        RaycastHit2D hit = Physics2D.Raycast(firePoint.position, direction, maxDistnace);
-        if (hit.collider != null && (hit.transform.gameObject.layer == grappableLayerNumber || grappleToAll))
+        RaycastHit2D hit = Physics2D.Raycast(firePoint.position, direction, maxDistnace, grappableLayers);
+        hitObject = null;
+        
+        if (hit.collider != null && (((1 << hit.transform.gameObject.layer) & grappableLayers) != 0 || grappleToAll))
         {
             validGrapple = true;
             grapplePoint = hit.point;
+            hitObject = hit.transform.gameObject;
+            Debug.Log($"Grappled to: {hitObject.name} | Layer: {LayerMask.LayerToName(hitObject.layer)}");
         }
         else
         {
             validGrapple = false;
             grapplePoint = (Vector2)firePoint.position + direction * maxDistnace;
+            Debug.Log("Grapple missed or invalid target");
         }
         grappleDistanceVector = grapplePoint - (Vector2)gunPivot.position;
         grappleRope.enabled = true;

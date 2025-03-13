@@ -392,8 +392,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   grappleRope: {fileID: 2101761074}
-  grappleToAll: 1
-  grappableLayerNumber: 6
+  grappleToAll: 0
+  grappableLayers:
+    serializedVersion: 2
+    m_Bits: 83
   gunHolder: {fileID: 1944464473}
   gunPivot: {fileID: 2029974938}
   firePoint: {fileID: 2130081748}
@@ -410,6 +412,7 @@ MonoBehaviour:
   grapplePoint: {x: 0, y: 0}
   grappleDistanceVector: {x: 0, y: 0}
   validGrapple: 0
+  hitObject: {fileID: 0}
 --- !u!61 &88406387
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -27511,9 +27514,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   minAngle: 0
-  maxAngle: 90
-  maxChargeTime: 1.5
-  maxGrappleAngle: 80
+  maxAngle: 70
+  maxChargeTime: 1
+  maxGrappleAngle: 70
   enableChargeOscillation: 1
   inputBufferDuration: 0.2
   grapplingGun: {fileID: 88406386}

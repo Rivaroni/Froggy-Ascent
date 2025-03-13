@@ -380,6 +380,16 @@ public class PlayerGrappleController : MonoBehaviour
         if (grapplingGun)
         {
             grapplingGun.SetGrapplePoint(shootDirection);
+            
+            if (grapplingGun.validGrapple && grapplingGun.hitObject != null)
+            {
+                Debug.Log($"Grappled to: {grapplingGun.hitObject.name} | Layer: {LayerMask.LayerToName(grapplingGun.hitObject.layer)}");
+            }
+            else
+            {
+                Debug.Log("Grapple missed or invalid target");
+            }
+            
             grapplingGun.Grapple();
             
             if (grapplingGun.m_springJoint2D.enabled)
