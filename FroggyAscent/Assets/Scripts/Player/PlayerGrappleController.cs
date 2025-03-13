@@ -15,6 +15,7 @@ public class PlayerGrappleController : MonoBehaviour
     public LineRenderer aimLineRenderer;
     public int aimLinePoints = 20;
     public float aimLineLength = 15f;
+    public SpriteRenderer firePointSprite;
 
     private GrappleState currentState = GrappleState.Idle;
     private float currentAngle = 0f;
@@ -53,6 +54,16 @@ public class PlayerGrappleController : MonoBehaviour
         animationController = GetComponent<PlayerAnimationController>();
         collisionController = GetComponent<PlayerCollisionController>();
 
+        if (firePointSprite == null && grapplingGun != null && grapplingGun.firePoint != null)
+        {
+            firePointSprite = grapplingGun.firePoint.GetComponent<SpriteRenderer>();
+        }
+
+        if (firePointSprite != null)
+        {
+            firePointSprite.enabled = false;
+        }
+
         if (aimLineRenderer)
         {
             aimLineRenderer.positionCount = aimLinePoints;
@@ -80,12 +91,18 @@ public class PlayerGrappleController : MonoBehaviour
         currentState = GrappleState.Idle;
         if (aimLineRenderer)
             aimLineRenderer.enabled = false;
+
+        if (firePointSprite != null)
+            firePointSprite.enabled = false;
     }
 
     private void OnDisable()
     {
         if (aimLineRenderer)
             aimLineRenderer.enabled = false;
+
+        if (firePointSprite != null)
+            firePointSprite.enabled = false;
 
         if (grapplingGun)
         {
@@ -116,6 +133,8 @@ public class PlayerGrappleController : MonoBehaviour
             grapplingGun.grappleRope && !grapplingGun.grappleRope.enabled)
         {
             currentState = GrappleState.Idle;
+            if (firePointSprite != null)
+                firePointSprite.enabled = false;
         }
 
         if ((currentState == GrappleState.Connected || currentState == GrappleState.Pulling) &&
@@ -159,8 +178,12 @@ public class PlayerGrappleController : MonoBehaviour
         if (aimLineRenderer)
             aimLineRenderer.enabled = true;
 
+        if (firePointSprite != null)
+            firePointSprite.enabled = true;
+
         if (grapplingGun && grapplingGun.grappleRope)
             grapplingGun.grappleRope.enabled = false;
+
     }
 
     public void ChargeGrapple(float horizontalInput)
@@ -318,6 +341,9 @@ public class PlayerGrappleController : MonoBehaviour
         
         if (aimLineRenderer)
             aimLineRenderer.enabled = false;
+
+        if (firePointSprite != null)
+            firePointSprite.enabled = false;
         
         currentState = GrappleState.Shooting;
         
@@ -370,6 +396,9 @@ public class PlayerGrappleController : MonoBehaviour
         }
 
         currentState = GrappleState.Idle;
+
+        if (firePointSprite != null)
+            firePointSprite.enabled = false;
     }
 
     public void CancelGrappleCharge()
@@ -380,6 +409,9 @@ public class PlayerGrappleController : MonoBehaviour
         
         if (aimLineRenderer)
             aimLineRenderer.enabled = false;
+
+        if (firePointSprite != null)
+            firePointSprite.enabled = false;
             
         storedHorizontalInput = 0f;
         bufferedHorizontalInput = 0f;
