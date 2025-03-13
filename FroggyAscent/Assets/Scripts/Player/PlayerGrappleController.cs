@@ -6,6 +6,11 @@ public class PlayerGrappleController : MonoBehaviour
     public float minAngle = -45f;
     public float maxAngle = 45f;
     public float maxChargeTime = 1.5f;
+    public float maxGrappleAngle = 80f;
+    
+    [Header("Charge Oscillation")]
+    public bool enableChargeOscillation = true;
+    private bool isDischarging = false;
     
     [Header("Input Buffer Settings")]
     public float inputBufferDuration = 0.2f;
@@ -167,6 +172,7 @@ public class PlayerGrappleController : MonoBehaviour
         bufferedHorizontalInput = 0f;
         inputBufferTimer = 0f;
         isBufferActive = false;
+        isDischarging = false;
         
         direction = transform.localScale.x > 0 ? 1 : -1;
         
@@ -183,7 +189,6 @@ public class PlayerGrappleController : MonoBehaviour
 
         if (grapplingGun && grapplingGun.grappleRope)
             grapplingGun.grappleRope.enabled = false;
-
     }
 
     public void ChargeGrapple(float horizontalInput)
@@ -200,8 +205,32 @@ public class PlayerGrappleController : MonoBehaviour
             movementController.Stop();
         }
         
-        chargeAmount += Time.deltaTime / maxChargeTime;
-        chargeAmount = Mathf.Clamp01(chargeAmount);
+        if (enableChargeOscillation)
+        {
+            if (!isDischarging)
+            {
+                chargeAmount += Time.deltaTime / maxChargeTime;
+                if (chargeAmount >= 1.0f)
+                {
+                    chargeAmount = 1.0f;
+                    isDischarging = true;
+                }
+            }
+            else
+            {
+                chargeAmount -= Time.deltaTime / maxChargeTime;
+                if (chargeAmount <= 0.0f)
+                {
+                    chargeAmount = 0.0f;
+                    isDischarging = false;
+                }
+            }
+        }
+        else
+        {
+            chargeAmount += Time.deltaTime / maxChargeTime;
+            chargeAmount = Mathf.Clamp01(chargeAmount);
+        }
         
         if (!Mathf.Approximately(horizontalInput, 0f))
         {
@@ -225,7 +254,6 @@ public class PlayerGrappleController : MonoBehaviour
         }
         
         float targetAngle = Mathf.Lerp(0, maxAngle, chargeAmount);
-        float maxGrappleAngle = 80f;
         
         if (Mathf.Abs(storedHorizontalInput) > 0.1f)
         {
@@ -418,6 +446,7 @@ public class PlayerGrappleController : MonoBehaviour
         inputBufferTimer = 0f;
         isBufferActive = false;
         chargeAmount = 0f;
+        isDischarging = false;
     }
 
     private void DrawAimLine()
@@ -495,5 +524,15 @@ public class PlayerGrappleController : MonoBehaviour
     public float GetStoredHorizontalInput()
     {
         return storedHorizontalInput;
+    }
+    
+    public float GetChargeAmount()
+    {
+        return chargeAmount;
+    }
+    
+    public bool IsDischarging()
+    {
+        return isDischarging;
     }
 }

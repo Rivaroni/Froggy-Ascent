@@ -356,7 +356,7 @@ GameObject:
   - component: {fileID: 88406388}
   - component: {fileID: 88406387}
   - component: {fileID: 88406386}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GrapplingGun
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -15904,7 +15904,7 @@ GameObject:
   m_Component:
   - component: {fileID: 944720186}
   - component: {fileID: 944720187}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ArrowSprite
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -27140,7 +27140,7 @@ GameObject:
   - component: {fileID: 1944464485}
   - component: {fileID: 1944464483}
   - component: {fileID: 1944464487}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: Player
   m_TagString: Player
   m_Icon: {fileID: 0}
@@ -27513,6 +27513,8 @@ MonoBehaviour:
   minAngle: 0
   maxAngle: 90
   maxChargeTime: 1.5
+  maxGrappleAngle: 80
+  enableChargeOscillation: 1
   inputBufferDuration: 0.2
   grapplingGun: {fileID: 88406386}
   aimLineRenderer: {fileID: 0}
@@ -31396,7 +31398,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2029974938}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: TonguePivot
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -31524,7 +31526,7 @@ GameObject:
   - component: {fileID: 2101761073}
   - component: {fileID: 2101761075}
   - component: {fileID: 2101761074}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Rope
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -31884,7 +31886,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2130081748}
   - component: {fileID: 2130081749}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Firepoint
   m_TagString: Untagged
   m_Icon: {fileID: 0}
