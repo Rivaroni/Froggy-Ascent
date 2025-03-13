@@ -432,11 +432,6 @@ public class PlayerGrappleController : MonoBehaviour
 
         currentState = GrappleState.Pulling;
 
-        if (grapplingGun && grapplingGun.m_springJoint2D)
-        {
-            grapplingGun.m_springJoint2D.frequency = 2f;
-            grapplingGun.m_springJoint2D.distance = 0.1f;
-        }
     }
 
     public void ReleaseGrapple()
