@@ -177,7 +177,7 @@ public class GrapplingGun : MonoBehaviour
         // Calculate final launch speed
         currentLaunchSpeed = Mathf.Lerp(minLaunchSpeed, maxLaunchSpeed, curveValue);
         
-        Debug.Log($"Grapple distance: {distance:F2}m, Launch speed: {currentLaunchSpeed:F2}");
+//        Debug.Log($"Grapple distance: {distance:F2}m, Launch speed: {currentLaunchSpeed:F2}");
     }
 
     private void SetInvalidGrapple(Vector2 direction)

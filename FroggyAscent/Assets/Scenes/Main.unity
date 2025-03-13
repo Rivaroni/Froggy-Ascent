@@ -27180,6 +27180,7 @@ GameObject:
   - component: {fileID: 1944464485}
   - component: {fileID: 1944464483}
   - component: {fileID: 1944464487}
+  - component: {fileID: 1944464492}
   m_Layer: 8
   m_Name: Player
   m_TagString: Player
@@ -27579,6 +27580,23 @@ MonoBehaviour:
   backgroundImage: {fileID: 151909363}
   normalBGColor: {r: 1, g: 1, b: 1, a: 1}
   grappleBGColor: {r: 0.92156863, g: 0.9254902, b: 0.8666667, a: 1}
+--- !u!114 &1944464492
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1944464468}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f71851e049af490a8ee466103fccc91, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  swingForce: 2
+  maxSwingSpeed: 13
+  arcMultiplier: 2
+  upwardBoost: 2
+  useRawInput: 0
 --- !u!1 &1971905925
 GameObject:
   m_ObjectHideFlags: 0
