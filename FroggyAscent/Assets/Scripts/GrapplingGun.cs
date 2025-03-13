@@ -11,6 +11,9 @@ public class GrapplingGun : MonoBehaviour
     [SerializeField] private bool grappleToAll = false;
     [SerializeField] private LayerMask grappableLayers;
 
+    [Header("Tag Settings:")]
+    [SerializeField] private List<string> nonGrappableTags = new List<string>() { "Slope" };
+
     [Header("Transform Ref:")]
     public Transform gunHolder;
     public Transform gunPivot;
@@ -91,28 +94,42 @@ public class GrapplingGun : MonoBehaviour
         
         if (hit.collider != null && (((1 << hit.transform.gameObject.layer) & grappableLayers) != 0 || grappleToAll))
         {
-            validGrapple = true;
-            grapplePoint = hit.point;
             hitObject = hit.transform.gameObject;
             
-            if (hitObject.CompareTag("MovingPlatform"))
+            if (nonGrappableTags.Contains(hitObject.tag))
             {
-                isAttachedToMovingPlatform = true;
-                attachedPlatform = hitObject.transform;
-                localAttachPoint = attachedPlatform.InverseTransformPoint(hit.point);
+                Debug.Log($"Cannot grapple to tag: {hitObject.tag}");
+                grapplePoint = hit.point;
+                validGrapple = false;
             }
-            
-            Debug.Log($"Grappled to: {hitObject.name} | Layer: {LayerMask.LayerToName(hitObject.layer)}");
-        }
+            else
+            {
+                validGrapple = true;
+                grapplePoint = hit.point;
+                
+                if (hitObject.CompareTag("MovingPlatform"))
+                {
+                    isAttachedToMovingPlatform = true;
+                    attachedPlatform = hitObject.transform;
+                    localAttachPoint = attachedPlatform.InverseTransformPoint(hit.point);
+                }
+                
+                Debug.Log($"Grappled to: {hitObject.name} | Tag: {hitObject.tag} | Layer: {LayerMask.LayerToName(hitObject.layer)}");
+            }        }
         else
         {
-            validGrapple = false;
-            grapplePoint = (Vector2)firePoint.position + direction * maxDistnace;
-            Debug.Log("Grapple missed or invalid target");
+            SetInvalidGrapple(direction);
         }
         
         grappleDistanceVector = grapplePoint - (Vector2)gunPivot.position;
         grappleRope.enabled = true;
+    }
+
+    private void SetInvalidGrapple(Vector2 direction)
+    {
+        validGrapple = false;
+        grapplePoint = (Vector2)firePoint.position + direction * maxDistnace;
+        Debug.Log("Grapple missed or invalid target");
     }
 
     public void Grapple()
@@ -161,7 +178,7 @@ public class GrapplingGun : MonoBehaviour
 
     IEnumerator RetractGrapple()
     {
-        yield return new WaitForSeconds(0.5f);
+        yield return new WaitForSeconds(0.35f);
 
         float retractDuration = 0.2f;
         float timer = 0f;
