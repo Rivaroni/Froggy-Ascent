@@ -140,7 +140,7 @@ public class GrapplingGun : MonoBehaviour
                     localAttachPoint = attachedPlatform.InverseTransformPoint(hit.point);
                 }
                 
-                Debug.Log($"Grappled to: {hitObject.name} | Tag: {hitObject.tag} | Layer: {LayerMask.LayerToName(hitObject.layer)}");
+//                Debug.Log($"Grappled to: {hitObject.name} | Tag: {hitObject.tag} | Layer: {LayerMask.LayerToName(hitObject.layer)}");
             }
         }
         else
@@ -184,7 +184,7 @@ public class GrapplingGun : MonoBehaviour
     {
         validGrapple = false;
         grapplePoint = (Vector2)firePoint.position + direction * maxDistnace;
-        Debug.Log("Grapple missed or invalid target");
+//        Debug.Log("Grapple missed or invalid target");
     }
 
     public void Grapple()

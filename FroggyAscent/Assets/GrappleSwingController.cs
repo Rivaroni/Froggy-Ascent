@@ -25,12 +25,13 @@ public class GrappleSwingController : MonoBehaviour
     public float standardBoostMultiplier = 1.5f;
     
     [Header("Apex Detection Settings")]
-    public float verticalVelocityThreshold = 4.0f;
-    public float apexTimingWindow = 0.2f;
-    public float apexBoostAmount = 1.8f;
+    public float verticalVelocityThreshold = 2.0f;
+    public float apexTimingWindow = 0.1f;
+    public float apexPrecisionThreshold = 0.5f;
+    public float apexBoostAmount = 1.6f;
     
     [Header("Momentum Settings")]
-    public float minMomentumThreshold = 5f;
+    public float minMomentumThreshold = 3f;         
     public float maxMomentumThreshold = 20f;
 
     private Rigidbody2D rb;
@@ -45,14 +46,11 @@ public class GrappleSwingController : MonoBehaviour
     private float timeAtLowVerticalSpeed = 0f;
     
     private bool hasGivenApexBoost = false;
-    
-    private void Awake()
-    {
-        rb = GetComponent<Rigidbody2D>();
-        grappleController = GetComponent<PlayerGrappleController>();
-        movementController = GetComponent<PlayerMovementController>();
-        grapplingGun = grappleController.grapplingGun;
-    }
+    private bool apexOpportunityPassed = false;
+    private bool reachedVerticalApex = false;
+    private float lowestVerticalVelocity = 1000f;
+    private float lastVerticalVelocity = 0f;
+    private float peakSwingMomentum = 0f;
     
     private bool wasSwinging = false;
     private Vector2 lastSwingVelocity;
@@ -62,8 +60,14 @@ public class GrappleSwingController : MonoBehaviour
     private Vector2 lastGrappleDirection;
     private float swingDuration = 0f;
     private float lastHorizontalInput = 0f;
-    private float lowestVerticalVelocity = 1000f;
-    private float peakSwingMomentum = 0f;
+    
+    private void Awake()
+    {
+        rb = GetComponent<Rigidbody2D>();
+        grappleController = GetComponent<PlayerGrappleController>();
+        movementController = GetComponent<PlayerMovementController>();
+        grapplingGun = grappleController.grapplingGun;
+    }
 
     private void Update()
     {
@@ -73,6 +77,8 @@ public class GrappleSwingController : MonoBehaviour
         if (!isGrappling)
         {
             hasGivenApexBoost = false;
+            apexOpportunityPassed = false;
+            reachedVerticalApex = false;
         }
         
         float horizontalInput = useRawInput ? 
@@ -98,7 +104,6 @@ public class GrappleSwingController : MonoBehaviour
         {
             swingDuration += Time.deltaTime;
             
-            // Track peak momentum during swing
             float currentMomentum = rb.velocity.magnitude;
             if (currentMomentum > peakSwingMomentum)
             {
@@ -107,25 +112,38 @@ public class GrappleSwingController : MonoBehaviour
             
             float currentVerticalVelocity = Mathf.Abs(rb.velocity.y);
             
-            if (currentVerticalVelocity < lowestVerticalVelocity)
-            {
-                lowestVerticalVelocity = currentVerticalVelocity;
-            }
+            bool isApproachingApex = currentVerticalVelocity < verticalVelocityThreshold && !reachedVerticalApex;
+            bool isPastingApex = lastVerticalVelocity < currentVerticalVelocity && isApproachingApex;
             
-            if (currentVerticalVelocity < verticalVelocityThreshold)
+            if (isApproachingApex)
             {
+                if (currentVerticalVelocity < lowestVerticalVelocity)
+                {
+                    lowestVerticalVelocity = currentVerticalVelocity;
+                    timeAtLowVerticalSpeed = 0f;
+                }
+                
                 timeAtLowVerticalSpeed += Time.deltaTime;
                 
-                wasAtApex = currentVerticalVelocity < verticalVelocityThreshold * 0.5f;
-                
-                wasNearApex = timeAtLowVerticalSpeed < apexTimingWindow || 
-                             currentVerticalVelocity < lowestVerticalVelocity + 2.0f;
+                if (lastVerticalVelocity < currentVerticalVelocity || timeAtLowVerticalSpeed >= apexTimingWindow)
+                {
+                    reachedVerticalApex = true;
+                    
+                    wasAtApex = currentVerticalVelocity < apexPrecisionThreshold;
+                    
+                    wasNearApex = wasAtApex || currentVerticalVelocity < verticalVelocityThreshold * 0.8f;
+                }
             }
-            else
+            else if (reachedVerticalApex && timeAtLowVerticalSpeed < apexTimingWindow)
             {
-                timeAtLowVerticalSpeed = 0f;
+                timeAtLowVerticalSpeed += Time.deltaTime;
+            }
+            else if (reachedVerticalApex && timeAtLowVerticalSpeed >= apexTimingWindow)
+            {
+                apexOpportunityPassed = true;
             }
             
+            lastVerticalVelocity = currentVerticalVelocity;
             lastSwingVelocity = rb.velocity;
             lastGrapplePoint = grapplingGun.grapplePoint;
             lastGrappleDirection = (lastGrapplePoint - (Vector2)transform.position).normalized;
@@ -135,11 +153,13 @@ public class GrappleSwingController : MonoBehaviour
             swingDuration = 0f;
             timeAtLowVerticalSpeed = 0f;
             lowestVerticalVelocity = 1000f;
+            reachedVerticalApex = false;
+            apexOpportunityPassed = false;
         }
         
         if (wasSwinging && !isSwinging)
         {
-//            Debug.Log($"[Grapple Release] Current velocity before processing: {rb.velocity} | Peak momentum: {peakSwingMomentum}");
+            // Debug.Log($"[Grapple Release] Current velocity before processing: {rb.velocity} | Peak momentum: {peakSwingMomentum}");
             
             if (IsActuallySwinging())
             {
@@ -153,7 +173,7 @@ public class GrappleSwingController : MonoBehaviour
                 rb.velocity = preservedVelocity;
             }
             
-           // Debug.Log($"[Grapple Release] Final velocity after processing: {rb.velocity}");
+            // Debug.Log($"[Grapple Release] Final velocity after processing: {rb.velocity}");
             
             hasAppliedInput = false;
             timeSinceLastInput = 0f;
@@ -167,21 +187,21 @@ public class GrappleSwingController : MonoBehaviour
         Vector2 normalizedGrappleDir = lastGrappleDirection.normalized;
         float dotProduct = Vector2.Dot(normalizedVelocity, normalizedGrappleDir);
         
-        bool hasArcMovement = Mathf.Abs(dotProduct) < 0.7f && lastSwingVelocity.magnitude > 5f;
+        bool hasArcMovement = Mathf.Abs(dotProduct) < 0.85f && lastSwingVelocity.magnitude > 3f;
         
         bool grappleAbovePlayer = lastGrapplePoint.y > transform.position.y + 0.5f;
-        bool hasHorizontalVelocity = Mathf.Abs(lastSwingVelocity.x) > 3f;
+        bool hasHorizontalVelocity = Mathf.Abs(lastSwingVelocity.x) > 2f;
         bool isPendulumSwing = grappleAbovePlayer && hasHorizontalVelocity;
         
         bool grappleBelowPlayer = lastGrapplePoint.y < transform.position.y - 0.5f;
         
-        bool isSwinging = hasArcMovement || grappleBelowPlayer || isPendulumSwing || swingDuration > 0.3f;
+        bool hasMeaningfulSwingDuration = swingDuration > 0.2f;
         
-        //Debug.Log($"[Grapple Release] Dot: {dotProduct:F2}, Velocity: {lastSwingVelocity}, " +
-        //         $"Magnitude: {lastSwingVelocity.magnitude:F2}, Arc Movement: {hasArcMovement}, " +
-        //          $"Below: {grappleBelowPlayer}, Above: {grappleAbovePlayer}, At Apex: {wasAtApex}, Near Apex: {wasNearApex}, " +
-        //          $"Horiz Vel: {hasHorizontalVelocity}, Apex Given: {hasGivenApexBoost}, Duration: {swingDuration:F2}, IS_SWING: {isSwinging}");
+        bool hasSignificantVelocity = lastSwingVelocity.magnitude > 3f;
         
+        bool isSwinging = hasArcMovement || grappleBelowPlayer || isPendulumSwing || 
+                        hasMeaningfulSwingDuration || hasSignificantVelocity;
+
         return isSwinging;
     }
     
@@ -234,11 +254,23 @@ public class GrappleSwingController : MonoBehaviour
             return;
         }
         
-        bool isExactApex = wasAtApex && apexBoostEnabled;
-        bool isNearApex = wasNearApex && apexBoostEnabled;
+        // Only allow apex boost if the apex opportunity hasn't been missed
+        bool canApplyApexBoost = !apexOpportunityPassed && !hasGivenApexBoost;
+        bool isExactApex = wasAtApex && apexBoostEnabled && canApplyApexBoost;
+        bool isNearApex = wasNearApex && apexBoostEnabled && canApplyApexBoost;
+        
+        // Still require player input within a short window
         bool isApexRelease = (isExactApex || isNearApex) && hasAppliedInput && timeSinceLastInput < 0.5f;
         
-        if (isApexRelease && !hasGivenApexBoost)
+        // Log details about apex boost conditions when close to apex
+        if (wasAtApex || wasNearApex)
+        {
+            Debug.Log($"[Apex Check] wasAtApex: {wasAtApex}, wasNearApex: {wasNearApex}, " +
+                     $"apexOpportunityPassed: {apexOpportunityPassed}, hasGivenApexBoost: {hasGivenApexBoost}, " +
+                     $"canApply: {canApplyApexBoost}, isApexRelease: {isApexRelease}");
+        }
+        
+        if (isApexRelease)
         {
             hasGivenApexBoost = true;
             

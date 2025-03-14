@@ -27439,7 +27439,7 @@ MonoBehaviour:
   rightButton: {fileID: 2006677217}
   jumpButton: {fileID: 1315441943}
   modeToggleButton: {fileID: 1845842976}
-  debugControls: 1
+  debugControls: 0
 --- !u!114 &1944464485
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -27556,7 +27556,7 @@ MonoBehaviour:
   maxChargeTime: 1
   maxGrappleAngle: 70
   enableChargeOscillation: 1
-  inputBufferDuration: 0.2
+  inputBufferDuration: 0.15
   grapplingGun: {fileID: 88406386}
   aimLineRenderer: {fileID: 0}
   aimLinePoints: 20
@@ -27592,11 +27592,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2f71851e049af490a8ee466103fccc91, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  swingForce: 2.5
-  maxSwingSpeed: 15
+  swingForce: 1.5
+  maxSwingSpeed: 12
   arcMultiplier: 2
   upwardBoost: 0.7
   useRawInput: 0
+  aboveAttachmentDamping: 0.9
+  highAngleDamping: 0.7
+  maxVerticalAngleThreshold: 50
+  naturalArcBias: 1
   releaseBoostMultiplier: 1.7
   minUpwardReleaseBoost: 7
   maxUpwardReleaseBoost: 11
@@ -27605,14 +27609,11 @@ MonoBehaviour:
   passiveSwingMultiplier: 1.5
   standardBoostMultiplier: 1.5
   verticalVelocityThreshold: 2
-  apexTimingWindow: 0.2
-  apexBoostAmount: 2
-  minMomentumThreshold: 5
+  apexTimingWindow: 0.1
+  apexPrecisionThreshold: 0.5
+  apexBoostAmount: 1.6
+  minMomentumThreshold: 3
   maxMomentumThreshold: 20
-  aboveAttachmentDamping: 0.9
-  highAngleDamping: 0.7
-  maxVerticalAngleThreshold: 50
-  naturalArcBias: 1
 --- !u!1 &1971905925
 GameObject:
   m_ObjectHideFlags: 0

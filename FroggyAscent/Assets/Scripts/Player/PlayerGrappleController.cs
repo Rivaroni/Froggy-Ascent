@@ -397,7 +397,7 @@ public class PlayerGrappleController : MonoBehaviour
             
             if (grapplingGun.validGrapple && grapplingGun.hitObject != null)
             {
-                Debug.Log($"Grappled to: {grapplingGun.hitObject.name} | Layer: {LayerMask.LayerToName(grapplingGun.hitObject.layer)}");
+//                Debug.Log($"Grappled to: {grapplingGun.hitObject.name} | Layer: {LayerMask.LayerToName(grapplingGun.hitObject.layer)}");
                 
                 if (grapplingGun.hitObject.CompareTag("MovingPlatform"))
                 {
@@ -407,7 +407,7 @@ public class PlayerGrappleController : MonoBehaviour
             }
             else
             {
-                Debug.Log("Grapple missed or invalid target");
+///                Debug.Log("Grapple missed or invalid target");
             }
             
             grapplingGun.Grapple();
