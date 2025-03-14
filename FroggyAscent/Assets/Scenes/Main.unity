@@ -405,7 +405,7 @@ MonoBehaviour:
   m_rigidbody: {fileID: 1944464470}
   hasMaxDistance: 1
   maxDistnace: 11
-  stoppingDistance: 1.5
+  stoppingDistance: 2
   grapplePointRadius: 0.5
   grapplePointColor: {r: 1, g: 0.5, b: 0, a: 0.5}
   showGrapplePoint: 0
@@ -413,8 +413,8 @@ MonoBehaviour:
   launchType: 1
   launchSpeed: 0.8
   useDynamicLaunchSpeed: 1
-  minLaunchSpeed: 0.65
-  maxLaunchSpeed: 0.8
+  minLaunchSpeed: 0.8
+  maxLaunchSpeed: 0.95
   minLaunchDistance: 5
   maxLaunchDistance: 11
   launchSpeedCurve:
@@ -444,13 +444,13 @@ MonoBehaviour:
   autoConfigureDistance: 0
   targetDistance: 3
   targetFrequncy: 1
-  grapplePoint: {x: -1.9957213, y: -15.4025}
-  grappleDistanceVector: {x: 2.6464682, y: 6.612499}
+  grapplePoint: {x: -5.1004634, y: -5.5025005}
+  grappleDistanceVector: {x: 3.0845885, y: 8.512498}
   validGrapple: 1
-  hitObject: {fileID: 527935533}
-  attachedPlatform: {fileID: 527935534}
+  hitObject: {fileID: 708836403}
+  attachedPlatform: {fileID: 0}
   localAttachPoint: {x: -1.268434, y: -14.002501}
-  isAttachedToMovingPlatform: 1
+  isAttachedToMovingPlatform: 0
 --- !u!61 &88406387
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -16201,6 +16201,79 @@ Transform:
   - {fileID: 1189479644}
   m_Father: {fileID: 1011271024}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &1061785129
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 157776, guid: 82bf03917e16d3d4cad30518cca28308, type: 3}
+      propertyPath: m_Name
+      value: StarBurst2D
+      objectReference: {fileID: 0}
+    - target: {fileID: 157776, guid: 82bf03917e16d3d4cad30518cca28308, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 453802, guid: 82bf03917e16d3d4cad30518cca28308, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -4.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 453802, guid: 82bf03917e16d3d4cad30518cca28308, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -21.9
+      objectReference: {fileID: 0}
+    - target: {fileID: 453802, guid: 82bf03917e16d3d4cad30518cca28308, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 453802, guid: 82bf03917e16d3d4cad30518cca28308, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 453802, guid: 82bf03917e16d3d4cad30518cca28308, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 453802, guid: 82bf03917e16d3d4cad30518cca28308, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 453802, guid: 82bf03917e16d3d4cad30518cca28308, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 453802, guid: 82bf03917e16d3d4cad30518cca28308, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: -90
+      objectReference: {fileID: 0}
+    - target: {fileID: 453802, guid: 82bf03917e16d3d4cad30518cca28308, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 453802, guid: 82bf03917e16d3d4cad30518cca28308, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 19915990, guid: 82bf03917e16d3d4cad30518cca28308, type: 3}
+      propertyPath: m_SortingOrder
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: 19915990, guid: 82bf03917e16d3d4cad30518cca28308, type: 3}
+      propertyPath: m_Materials.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 19968250, guid: 82bf03917e16d3d4cad30518cca28308, type: 3}
+      propertyPath: m_Materials.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 82bf03917e16d3d4cad30518cca28308, type: 3}
 --- !u!1 &1076393395
 GameObject:
   m_ObjectHideFlags: 3
@@ -22179,6 +22252,11 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1619632652}
   m_CullTransparentMesh: 1
+--- !u!1 &1647186222 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 157776, guid: 82bf03917e16d3d4cad30518cca28308, type: 3}
+  m_PrefabInstance: {fileID: 1061785129}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1660099051
 GameObject:
   m_ObjectHideFlags: 0
@@ -27771,6 +27849,7 @@ MonoBehaviour:
   apexBoostAmount: 1.6
   minMomentumThreshold: 2
   maxMomentumThreshold: 25
+  apexParticle: {fileID: 1647186222}
 --- !u!1 &1971905925
 GameObject:
   m_ObjectHideFlags: 0
@@ -32207,6 +32286,7 @@ SceneRoots:
   - {fileID: 130181375}
   - {fileID: 769507268}
   - {fileID: 1422961726}
+  - {fileID: 1061785129}
   - {fileID: 1127651479}
   - {fileID: 1189022835}
   - {fileID: 2093580115}

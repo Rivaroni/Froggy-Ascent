@@ -35,6 +35,9 @@ public class GrappleSwingController : MonoBehaviour
     public float minMomentumThreshold = 3f;         
     public float maxMomentumThreshold = 20f;
 
+    [Header("Particles")]
+    public GameObject apexParticle;
+
     private Rigidbody2D rb;
     private PlayerGrappleController grappleController;
     private GrapplingGun grapplingGun;
@@ -78,14 +81,12 @@ public class GrappleSwingController : MonoBehaviour
         bool isGrappling = grappleController.GetCurrentState() == PlayerGrappleController.GrappleState.Connected ||
                          grappleController.GetCurrentState() == PlayerGrappleController.GrappleState.Pulling;
         
-        // Only reset wall state when actually starting a new grapple sequence
         if (!isGrappling && grappleController.GetCurrentState() == PlayerGrappleController.GrappleState.Idle)
         {
             justShotGrapple = true;
             hasGivenApexBoost = false;
             apexOpportunityPassed = false;
             reachedVerticalApex = false;
-            // Don't reset isAttachedToWall here!
         }
         
         float horizontalInput = useRawInput ? 
@@ -108,7 +109,6 @@ public class GrappleSwingController : MonoBehaviour
         bool wasGrappling = isSwinging;
         isSwinging = isGrappling && grapplingGun && grapplingGun.m_springJoint2D && grapplingGun.m_springJoint2D.enabled;
         
-        // Check for wall attachment only once at the start of a new grapple
         if (isSwinging && !wasGrappling && justShotGrapple)
         {
             justShotGrapple = false;
@@ -126,7 +126,6 @@ public class GrappleSwingController : MonoBehaviour
                 peakSwingMomentum = currentMomentum;
             }
             
-            // Only track apex data if not attached to a wall
             if (!isAttachedToWall)
             {
                 float currentVerticalVelocity = Mathf.Abs(rb.velocity.y);
@@ -180,7 +179,6 @@ public class GrappleSwingController : MonoBehaviour
         
         if (wasSwinging && !isSwinging)
         {
-            // Make isAttachedToWall check the very first condition
             if (isAttachedToWall)
             {
                 Debug.Log("[Grapple Release] Wall grapple detected - preserving existing momentum");
@@ -221,7 +219,6 @@ public class GrappleSwingController : MonoBehaviour
                 Debug.Log("[Wall Detection] Vertical wall detected at start of grapple - disabling apex boost");
                 isAttachedToWall = true;
                 
-                // Make sure all boost-related flags are properly set
                 hasGivenApexBoost = true;
                 apexOpportunityPassed = true;
                 reachedVerticalApex = true;
@@ -230,20 +227,17 @@ public class GrappleSwingController : MonoBehaviour
             }
             else
             {
-                // Explicitly set wall attachment to false for non-wall surfaces
                 isAttachedToWall = false;
             }
         }
         else
         {
-            // Explicitly set wall attachment to false if no collision detected
             isAttachedToWall = false;
         }
     }
     
     private bool IsActuallySwinging()
     {
-        // First check - if attached to wall, not swinging
         if (isAttachedToWall)
         {
             return false;
@@ -288,7 +282,6 @@ public class GrappleSwingController : MonoBehaviour
     
     private void ApplyReleaseBoost()
     {
-        // Double-check wall attachment status for safety
         if (isAttachedToWall)
         {
             Debug.Log("[Wall Release] Vertical wall detected - preserving momentum only");
@@ -344,6 +337,10 @@ public class GrappleSwingController : MonoBehaviour
         if (isApexRelease)
         {
             hasGivenApexBoost = true;
+
+            apexParticle.transform.position = transform.position;
+            apexParticle.SetActive(true);
+            apexParticle.GetComponent<ParticleSystem>().Play();
             
             float apexSwingQualityMultiplier = Mathf.Lerp(1.2f, 2.0f, perpendicularity);
             float skillApexMultiplier = isExactApex ? apexBoostAmount : Mathf.Lerp(1.3f, apexBoostAmount, 0.7f);
@@ -389,6 +386,9 @@ public class GrappleSwingController : MonoBehaviour
             
             rb.velocity = ClampVelocity(boostedVelocity);
             Debug.Log($"[Standard Input Boost] Applied arc + directional boost: {boostedVelocity} | Upward boost: {dynamicUpwardBoost}");
+            apexParticle.transform.position = transform.position;
+            apexParticle.SetActive(true);
+            apexParticle.GetComponent<ParticleSystem>().Play();
             return;
         }
         
