@@ -62,6 +62,9 @@ public class GrappleSwingController : MonoBehaviour
     private float swingDuration = 0f;
     private float lastHorizontalInput = 0f;
     
+    private bool isAttachedToWall = false;
+    private bool justShotGrapple = true;
+    
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
@@ -75,11 +78,14 @@ public class GrappleSwingController : MonoBehaviour
         bool isGrappling = grappleController.GetCurrentState() == PlayerGrappleController.GrappleState.Connected ||
                          grappleController.GetCurrentState() == PlayerGrappleController.GrappleState.Pulling;
         
-        if (!isGrappling)
+        // Only reset wall state when actually starting a new grapple sequence
+        if (!isGrappling && grappleController.GetCurrentState() == PlayerGrappleController.GrappleState.Idle)
         {
+            justShotGrapple = true;
             hasGivenApexBoost = false;
             apexOpportunityPassed = false;
             reachedVerticalApex = false;
+            // Don't reset isAttachedToWall here!
         }
         
         float horizontalInput = useRawInput ? 
@@ -99,7 +105,16 @@ public class GrappleSwingController : MonoBehaviour
         
         wasSwinging = isSwinging;
         
+        bool wasGrappling = isSwinging;
         isSwinging = isGrappling && grapplingGun && grapplingGun.m_springJoint2D && grapplingGun.m_springJoint2D.enabled;
+        
+        // Check for wall attachment only once at the start of a new grapple
+        if (isSwinging && !wasGrappling && justShotGrapple)
+        {
+            justShotGrapple = false;
+            CheckInitialWallAttachment();
+            Debug.Log("[Grapple State] isAttachedToWall: " + isAttachedToWall);
+        }
         
         if (isSwinging)
         {
@@ -111,45 +126,48 @@ public class GrappleSwingController : MonoBehaviour
                 peakSwingMomentum = currentMomentum;
             }
             
-            float currentVerticalVelocity = Mathf.Abs(rb.velocity.y);
-            
-            bool isApproachingApex = currentVerticalVelocity < verticalVelocityThreshold && !reachedVerticalApex;
-            bool isPastingApex = lastVerticalVelocity < currentVerticalVelocity && isApproachingApex;
-            
-            if (isApproachingApex)
+            // Only track apex data if not attached to a wall
+            if (!isAttachedToWall)
             {
-                if (currentVerticalVelocity < lowestVerticalVelocity)
+                float currentVerticalVelocity = Mathf.Abs(rb.velocity.y);
+                
+                bool isApproachingApex = currentVerticalVelocity < verticalVelocityThreshold && !reachedVerticalApex;
+                bool isPastingApex = lastVerticalVelocity < currentVerticalVelocity && isApproachingApex;
+                
+                if (isApproachingApex)
                 {
-                    lowestVerticalVelocity = currentVerticalVelocity;
-                    timeAtLowVerticalSpeed = 0f;
+                    if (currentVerticalVelocity < lowestVerticalVelocity)
+                    {
+                        lowestVerticalVelocity = currentVerticalVelocity;
+                        timeAtLowVerticalSpeed = 0f;
+                    }
+                    
+                    timeAtLowVerticalSpeed += Time.deltaTime;
+                    
+                    if (lastVerticalVelocity < currentVerticalVelocity || timeAtLowVerticalSpeed >= apexTimingWindow)
+                    {
+                        reachedVerticalApex = true;
+                        
+                        wasAtApex = currentVerticalVelocity < apexPrecisionThreshold;
+                        
+                        wasNearApex = wasAtApex || currentVerticalVelocity < verticalVelocityThreshold * 0.8f;
+                    }
+                }
+                else if (reachedVerticalApex && timeAtLowVerticalSpeed < apexTimingWindow)
+                {
+                    timeAtLowVerticalSpeed += Time.deltaTime;
+                }
+                else if (reachedVerticalApex && timeAtLowVerticalSpeed >= apexTimingWindow)
+                {
+                    apexOpportunityPassed = true;
                 }
                 
-                timeAtLowVerticalSpeed += Time.deltaTime;
-                
-                if (lastVerticalVelocity < currentVerticalVelocity || timeAtLowVerticalSpeed >= apexTimingWindow)
-                {
-                    reachedVerticalApex = true;
-                    
-                    wasAtApex = currentVerticalVelocity < apexPrecisionThreshold;
-                    
-                    wasNearApex = wasAtApex || currentVerticalVelocity < verticalVelocityThreshold * 0.8f;
-                }
-            }
-            else if (reachedVerticalApex && timeAtLowVerticalSpeed < apexTimingWindow)
-            {
-                timeAtLowVerticalSpeed += Time.deltaTime;
-            }
-            else if (reachedVerticalApex && timeAtLowVerticalSpeed >= apexTimingWindow)
-            {
-                apexOpportunityPassed = true;
+                lastVerticalVelocity = currentVerticalVelocity;
             }
             
-            lastVerticalVelocity = currentVerticalVelocity;
             lastSwingVelocity = rb.velocity;
             lastGrapplePoint = grapplingGun.grapplePoint;
             lastGrappleDirection = (lastGrapplePoint - (Vector2)transform.position).normalized;
-            
-            CheckForWallCollision();
         }
         else
         {
@@ -162,16 +180,21 @@ public class GrappleSwingController : MonoBehaviour
         
         if (wasSwinging && !isSwinging)
         {
-            if (IsActuallySwinging())
+            // Make isAttachedToWall check the very first condition
+            if (isAttachedToWall)
+            {
+                Debug.Log("[Grapple Release] Wall grapple detected - preserving existing momentum");
+                rb.velocity = lastSwingVelocity;
+            }
+            else if (IsActuallySwinging())
             {
                 Debug.Log("[Grapple Release] Applying swing boost");
                 ApplyReleaseBoost();
             }
             else
             {
-                Debug.Log("[Grapple Release] Wall grapple detected - preserving existing momentum");
-                Vector2 preservedVelocity = lastSwingVelocity;
-                rb.velocity = preservedVelocity;
+                Debug.Log("[Grapple Release] Not enough swing momentum - preserving existing momentum");
+                rb.velocity = lastSwingVelocity;
             }
             
             hasAppliedInput = false;
@@ -180,9 +203,12 @@ public class GrappleSwingController : MonoBehaviour
         }
     }
     
-    private void CheckForWallCollision()
+    private void CheckInitialWallAttachment()
     {
-        RaycastHit2D hit = Physics2D.Raycast(transform.position, lastGrappleDirection, Vector2.Distance(transform.position, lastGrapplePoint) * 0.9f);
+        Vector2 grappleDirection = (grapplingGun.grapplePoint - (Vector2)transform.position).normalized;
+        
+        RaycastHit2D hit = Physics2D.Raycast(transform.position, grappleDirection, 
+            Vector2.Distance(transform.position, grapplingGun.grapplePoint) * 0.9f);
         
         if (hit.collider != null)
         {
@@ -192,39 +218,40 @@ public class GrappleSwingController : MonoBehaviour
             
             if (isVerticalWall && !isBottomOfPlatform)
             {
-                if (!hasGivenApexBoost && !apexOpportunityPassed)
-                {
-                    Debug.Log("[Wall Detection] Vertical wall detected - canceling apex boost");
-                    hasGivenApexBoost = true;
-                    apexOpportunityPassed = true;
-                    reachedVerticalApex = false;
-                    wasAtApex = false;
-                    wasNearApex = false;
-                }
+                Debug.Log("[Wall Detection] Vertical wall detected at start of grapple - disabling apex boost");
+                isAttachedToWall = true;
+                
+                // Make sure all boost-related flags are properly set
+                hasGivenApexBoost = true;
+                apexOpportunityPassed = true;
+                reachedVerticalApex = true;
+                wasAtApex = false;
+                wasNearApex = false;
             }
+            else
+            {
+                // Explicitly set wall attachment to false for non-wall surfaces
+                isAttachedToWall = false;
+            }
+        }
+        else
+        {
+            // Explicitly set wall attachment to false if no collision detected
+            isAttachedToWall = false;
         }
     }
     
     private bool IsActuallySwinging()
     {
+        // First check - if attached to wall, not swinging
+        if (isAttachedToWall)
+        {
+            return false;
+        }
+        
         Vector2 normalizedVelocity = lastSwingVelocity.normalized;
         Vector2 normalizedGrappleDir = lastGrappleDirection.normalized;
         float dotProduct = Vector2.Dot(normalizedVelocity, normalizedGrappleDir);
-        
-        RaycastHit2D hit = Physics2D.Raycast(transform.position, lastGrappleDirection, Vector2.Distance(transform.position, lastGrapplePoint) * 0.9f);
-        
-        if (hit.collider != null)
-        {
-            Vector2 surfaceNormal = hit.normal;
-            bool isVerticalWall = Mathf.Abs(surfaceNormal.x) > 0.7f;
-            bool isBottomOfPlatform = surfaceNormal.y < -0.7f;
-            
-            if (isVerticalWall && !isBottomOfPlatform)
-            {
-                Debug.Log("Vertical wall detected - no boost will be applied");
-                return false;
-            }
-        }
         
         bool hasArcMovement = Mathf.Abs(dotProduct) < 0.85f && lastSwingVelocity.magnitude > 3f;
         
@@ -261,20 +288,12 @@ public class GrappleSwingController : MonoBehaviour
     
     private void ApplyReleaseBoost()
     {
-        RaycastHit2D hit = Physics2D.Raycast(transform.position, lastGrappleDirection, Vector2.Distance(transform.position, lastGrapplePoint) * 0.9f);
-        
-        if (hit.collider != null)
+        // Double-check wall attachment status for safety
+        if (isAttachedToWall)
         {
-            Vector2 surfaceNormal = hit.normal;
-            bool isVerticalWall = Mathf.Abs(surfaceNormal.x) > 0.7f;
-            bool isBottomOfPlatform = surfaceNormal.y < -0.7f;
-            
-            if (isVerticalWall && !isBottomOfPlatform)
-            {
-                Debug.Log("[Wall Release] Vertical wall detected - preserving momentum only");
-                rb.velocity = lastSwingVelocity;
-                return;
-            }
+            Debug.Log("[Wall Release] Vertical wall detected - preserving momentum only");
+            rb.velocity = lastSwingVelocity;
+            return;
         }
         
         Vector2 releaseVelocity = lastSwingVelocity;
@@ -324,21 +343,6 @@ public class GrappleSwingController : MonoBehaviour
         
         if (isApexRelease)
         {
-            hit = Physics2D.Raycast(transform.position, lastGrappleDirection, Vector2.Distance(transform.position, lastGrapplePoint) * 0.9f);
-            if (hit.collider != null)
-            {
-                Vector2 surfaceNormal = hit.normal;
-                bool isVerticalWall = Mathf.Abs(surfaceNormal.x) > 0.7f;
-                bool isBottomOfPlatform = surfaceNormal.y < -0.7f;
-                
-                if (isVerticalWall && !isBottomOfPlatform)
-                {
-                    Debug.Log("[Wall Apex Prevention] Skipped apex boost because player is on a vertical wall");
-                    rb.velocity = releaseVelocity;
-                    return;
-                }
-            }
-            
             hasGivenApexBoost = true;
             
             float apexSwingQualityMultiplier = Mathf.Lerp(1.2f, 2.0f, perpendicularity);
