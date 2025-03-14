@@ -23,6 +23,7 @@ public class GrappleSwingController : MonoBehaviour
     public bool apexBoostEnabled = true;
     public float passiveSwingMultiplier = 1.5f;
     public float standardBoostMultiplier = 1.5f;
+    public float pendulumBoostMultiplier = 1.4f; 
     
     [Header("Apex Detection Settings")]
     public float verticalVelocityThreshold = 2.0f;
@@ -246,23 +247,20 @@ public class GrappleSwingController : MonoBehaviour
         bool isPendulumSwing = grappleAbovePlayer && Mathf.Abs(lastSwingVelocity.x) > 2f;
         if (isPendulumSwing)
         {
-            float horizontalVelocity = lastSwingVelocity.x * 1.4f;
-            boostedVelocity = new Vector2(horizontalVelocity, dynamicUpwardBoost * 1.3f);
+            float horizontalVelocity = lastSwingVelocity.x * pendulumBoostMultiplier;
+            boostedVelocity = new Vector2(horizontalVelocity, dynamicUpwardBoost * pendulumBoostMultiplier);
             
             rb.velocity = ClampVelocity(boostedVelocity);
-            Debug.Log($"[Pendulum Swing] Applied pendulum boost: {boostedVelocity} | Upward boost: {dynamicUpwardBoost}");
+            Debug.Log($"[Pendulum Swing] Applied pendulum boost: {boostedVelocity} | Upward boost: {dynamicUpwardBoost} | Multiplier: {pendulumBoostMultiplier}");
             return;
         }
         
-        // Only allow apex boost if the apex opportunity hasn't been missed
         bool canApplyApexBoost = !apexOpportunityPassed && !hasGivenApexBoost;
         bool isExactApex = wasAtApex && apexBoostEnabled && canApplyApexBoost;
         bool isNearApex = wasNearApex && apexBoostEnabled && canApplyApexBoost;
         
-        // Still require player input within a short window
         bool isApexRelease = (isExactApex || isNearApex) && hasAppliedInput && timeSinceLastInput < 0.5f;
         
-        // Log details about apex boost conditions when close to apex
         if (wasAtApex || wasNearApex)
         {
             Debug.Log($"[Apex Check] wasAtApex: {wasAtApex}, wasNearApex: {wasNearApex}, " +

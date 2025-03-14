@@ -26,6 +26,7 @@ public class GrapplingGun : MonoBehaviour
     [Header("Distance Settings:")]
     [SerializeField] private bool hasMaxDistance = false;
     [SerializeField] public float maxDistnace = 20f;
+    [SerializeField] private float stoppingDistance = 1.5f;
     
     [Header("Grapple Point Settings:")]
     [SerializeField] private float grapplePointRadius = 0.5f;
@@ -66,6 +67,8 @@ public class GrapplingGun : MonoBehaviour
     [HideInInspector] public bool isAttachedToMovingPlatform = false;
 
     private float currentLaunchSpeed;
+    private Vector2 adjustedGrapplePoint;
+    private bool shouldApplyStoppingDistance = false;
 
     private void Start()
     {
@@ -84,7 +87,17 @@ public class GrapplingGun : MonoBehaviour
         if (launchToPoint && grappleRope.enabled && launchType == LaunchType.Transform_Launch)
         {
             Vector2 firePointDistance = firePoint.position - gunHolder.localPosition;
-            Vector2 targetPos = grapplePoint - firePointDistance;
+            Vector2 targetPos;
+            
+            if (shouldApplyStoppingDistance)
+            {
+                targetPos = adjustedGrapplePoint - firePointDistance;
+            }
+            else
+            {
+                targetPos = grapplePoint - firePointDistance;
+            }
+            
             gunHolder.position = Vector2.Lerp(gunHolder.position, targetPos, Time.deltaTime * currentLaunchSpeed);
         }
     }
@@ -93,11 +106,25 @@ public class GrapplingGun : MonoBehaviour
     {
         grapplePoint = (Vector2)attachedPlatform.TransformPoint(localAttachPoint);
         
+        if (shouldApplyStoppingDistance)
+        {
+            // Recalculate the adjusted grapple point when the platform moves
+            Vector2 direction = ((Vector2)gunHolder.position - grapplePoint).normalized;
+            adjustedGrapplePoint = grapplePoint + direction * stoppingDistance;
+        }
+        
         grappleDistanceVector = grapplePoint - (Vector2)gunPivot.position;
         
         if (m_springJoint2D && m_springJoint2D.enabled)
         {
-            m_springJoint2D.connectedAnchor = grapplePoint;
+            if (shouldApplyStoppingDistance)
+            {
+                m_springJoint2D.connectedAnchor = adjustedGrapplePoint;
+            }
+            else
+            {
+                m_springJoint2D.connectedAnchor = grapplePoint;
+            }
         }
     }
 
@@ -127,11 +154,17 @@ public class GrapplingGun : MonoBehaviour
                 Debug.Log($"Cannot grapple to tag: {hitObject.tag}");
                 grapplePoint = hit.point;
                 validGrapple = false;
+                shouldApplyStoppingDistance = false;
             }
             else
             {
                 validGrapple = true;
                 grapplePoint = hit.point;
+                
+                // Calculate adjusted grapple point with stopping distance
+                direction = ((Vector2)gunHolder.position - grapplePoint).normalized;
+                adjustedGrapplePoint = grapplePoint + direction * stoppingDistance;
+                shouldApplyStoppingDistance = true;
                 
                 if (hitObject.CompareTag("MovingPlatform"))
                 {
@@ -139,8 +172,6 @@ public class GrapplingGun : MonoBehaviour
                     attachedPlatform = hitObject.transform;
                     localAttachPoint = attachedPlatform.InverseTransformPoint(hit.point);
                 }
-                
-//                Debug.Log($"Grappled to: {hitObject.name} | Tag: {hitObject.tag} | Layer: {LayerMask.LayerToName(hitObject.layer)}");
             }
         }
         else
@@ -176,15 +207,13 @@ public class GrapplingGun : MonoBehaviour
         
         // Calculate final launch speed
         currentLaunchSpeed = Mathf.Lerp(minLaunchSpeed, maxLaunchSpeed, curveValue);
-        
-//        Debug.Log($"Grapple distance: {distance:F2}m, Launch speed: {currentLaunchSpeed:F2}");
     }
 
     private void SetInvalidGrapple(Vector2 direction)
     {
         validGrapple = false;
         grapplePoint = (Vector2)firePoint.position + direction * maxDistnace;
-//        Debug.Log("Grapple missed or invalid target");
+        shouldApplyStoppingDistance = false;
     }
 
     public void Grapple()
@@ -204,7 +233,16 @@ public class GrapplingGun : MonoBehaviour
                     m_springJoint2D.autoConfigureDistance = true;
                     m_springJoint2D.frequency = 0;
                 }
-                m_springJoint2D.connectedAnchor = grapplePoint;
+                
+                if (shouldApplyStoppingDistance)
+                {
+                    m_springJoint2D.connectedAnchor = adjustedGrapplePoint;
+                }
+                else
+                {
+                    m_springJoint2D.connectedAnchor = grapplePoint;
+                }
+                
                 m_springJoint2D.enabled = true;
             }
             else
@@ -212,7 +250,15 @@ public class GrapplingGun : MonoBehaviour
                 switch (launchType)
                 {
                     case LaunchType.Physics_Launch:
-                        m_springJoint2D.connectedAnchor = grapplePoint;
+                        if (shouldApplyStoppingDistance)
+                        {
+                            m_springJoint2D.connectedAnchor = adjustedGrapplePoint;
+                        }
+                        else
+                        {
+                            m_springJoint2D.connectedAnchor = grapplePoint;
+                        }
+                        
                         Vector2 distanceVector = firePoint.position - gunHolder.position;
                         m_springJoint2D.distance = distanceVector.magnitude;
                         // Use the dynamic launch speed for spring frequency
@@ -252,6 +298,7 @@ public class GrapplingGun : MonoBehaviour
         isAttachedToMovingPlatform = false;
         attachedPlatform = null;
         grappleRope.enabled = false;
+        shouldApplyStoppingDistance = false;
     }
 
     public void ReleaseGrapple()
@@ -259,6 +306,8 @@ public class GrapplingGun : MonoBehaviour
         isAttachedToMovingPlatform = false;
         attachedPlatform = null;
         grappleRope.enabled = false;
+        shouldApplyStoppingDistance = false;
+        
         if (m_springJoint2D)
         {
             m_springJoint2D.enabled = false;
@@ -266,6 +315,28 @@ public class GrapplingGun : MonoBehaviour
         
         // Reset current launch speed
         currentLaunchSpeed = launchSpeed;
+    }
+
+    public void SetStoppingDistance(float distance)
+    {
+        stoppingDistance = Mathf.Max(0, distance);
+        
+        // If there's an active grapple, update the adjusted grapple point
+        if (validGrapple && shouldApplyStoppingDistance)
+        {
+            Vector2 direction = ((Vector2)gunHolder.position - grapplePoint).normalized;
+            adjustedGrapplePoint = grapplePoint + direction * stoppingDistance;
+            
+            if (m_springJoint2D && m_springJoint2D.enabled)
+            {
+                m_springJoint2D.connectedAnchor = adjustedGrapplePoint;
+            }
+        }
+    }
+
+    public float GetStoppingDistance()
+    {
+        return stoppingDistance;
     }
 
     private void OnDrawGizmosSelected()
@@ -303,8 +374,17 @@ public class GrapplingGun : MonoBehaviour
         
         if (validGrapple && Application.isPlaying)
         {
+            // Draw actual grapple point
             Gizmos.color = Color.red;
             Gizmos.DrawWireSphere(grapplePoint, 0.2f);
+            
+            // Draw adjusted grapple point (with stopping distance)
+            if (shouldApplyStoppingDistance)
+            {
+                Gizmos.color = Color.yellow;
+                Gizmos.DrawWireSphere(adjustedGrapplePoint, 0.15f);
+                Gizmos.DrawLine(grapplePoint, adjustedGrapplePoint);
+            }
         }
     }
     

@@ -404,7 +404,8 @@ MonoBehaviour:
   m_springJoint2D: {fileID: 1944464481}
   m_rigidbody: {fileID: 1944464470}
   hasMaxDistance: 1
-  maxDistnace: 13
+  maxDistnace: 11
+  stoppingDistance: 1.5
   grapplePointRadius: 0.5
   grapplePointColor: {r: 1, g: 0.5, b: 0, a: 0.5}
   showGrapplePoint: 0
@@ -27439,7 +27440,7 @@ MonoBehaviour:
   rightButton: {fileID: 2006677217}
   jumpButton: {fileID: 1315441943}
   modeToggleButton: {fileID: 1845842976}
-  debugControls: 1
+  debugControls: 0
 --- !u!114 &1944464485
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -27592,28 +27593,29 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2f71851e049af490a8ee466103fccc91, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  swingForce: 1.5
-  maxSwingSpeed: 12
-  arcMultiplier: 2
-  upwardBoost: 0.7
+  swingForce: 3.2
+  maxSwingSpeed: 15
+  arcMultiplier: 2.5
+  upwardBoost: 0.8
   useRawInput: 0
-  aboveAttachmentDamping: 0.9
-  highAngleDamping: 0.7
+  aboveAttachmentDamping: 0.15
+  highAngleDamping: 0.3
   maxVerticalAngleThreshold: 50
-  naturalArcBias: 1
-  releaseBoostMultiplier: 1.7
+  naturalArcBias: 1.2
+  releaseBoostMultiplier: 2
   minUpwardReleaseBoost: 7
   maxUpwardReleaseBoost: 11
   maxReleaseVelocity: 25
   apexBoostEnabled: 1
-  passiveSwingMultiplier: 1.5
-  standardBoostMultiplier: 1.5
+  passiveSwingMultiplier: 1.8
+  standardBoostMultiplier: 1.7
+  pendulumBoostMultiplier: 1.5
   verticalVelocityThreshold: 2
   apexTimingWindow: 0.1
   apexPrecisionThreshold: 0.5
   apexBoostAmount: 1.6
-  minMomentumThreshold: 3
-  maxMomentumThreshold: 20
+  minMomentumThreshold: 2
+  maxMomentumThreshold: 25
 --- !u!1 &1971905925
 GameObject:
   m_ObjectHideFlags: 0
