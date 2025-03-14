@@ -405,8 +405,8 @@ MonoBehaviour:
   m_rigidbody: {fileID: 1944464470}
   hasMaxDistance: 1
   maxDistnace: 11
-  minimumPlayerDistance: 2
-  centerPivotPoint: 1
+  minimumPlayerDistance: 3.5
+  distancePullForce: 5
   grapplePointRadius: 0.4
   grapplePointColor: {r: 1, g: 0.5, b: 0, a: 0.5}
   showGrapplePoint: 0
@@ -414,8 +414,8 @@ MonoBehaviour:
   launchType: 1
   launchSpeed: 0.8
   useDynamicLaunchSpeed: 1
-  minLaunchSpeed: 0.8
-  maxLaunchSpeed: 0.95
+  minLaunchSpeed: 1.3
+  maxLaunchSpeed: 1.5
   minLaunchDistance: 5
   maxLaunchDistance: 11
   launchSpeedCurve:

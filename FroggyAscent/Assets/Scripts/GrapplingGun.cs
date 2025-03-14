@@ -26,8 +26,8 @@ public class GrapplingGun : MonoBehaviour
     [Header("Distance Settings:")]
     [SerializeField] private bool hasMaxDistance = false;
     [SerializeField] public float maxDistnace = 20f;
-    [SerializeField] private float minimumPlayerDistance = 1.5f; // Min distance from grapple point
-    [SerializeField] private float distancePullForce = 5f; // Force to pull player to minimum distance
+    [SerializeField] private float minimumPlayerDistance = 1.5f; 
+    [SerializeField] private float distancePullForce = 5f;
     
     [Header("Grapple Point Settings:")]
     [SerializeField] private float grapplePointRadius = 0.5f;
@@ -308,20 +308,16 @@ public class GrapplingGun : MonoBehaviour
                     m_springJoint2D.frequency = 0;
                 }
                 
-                // Set anchor to exact grapple point
                 m_springJoint2D.connectedAnchor = grapplePoint;
-                m_springJoint2D.anchor = Vector2.zero; // Center on player
+                m_springJoint2D.anchor = Vector2.zero;
                 
-                // Always use the minimum distance
                 m_springJoint2D.distance = minimumPlayerDistance;
                 
-                // Set the joint to be non-elastic for better control
-                m_springJoint2D.dampingRatio = 1.0f; // Critical damping
-                m_springJoint2D.frequency = 4.0f;    // Stiffer spring
+                m_springJoint2D.dampingRatio = 1.0f; 
+                m_springJoint2D.frequency = 4.0f; 
                 
                 m_springJoint2D.enabled = true;
                 
-                // Force the distance pull on first connection
                 distanceChanged = true;
             }
             else
@@ -329,21 +325,16 @@ public class GrapplingGun : MonoBehaviour
                 switch (launchType)
                 {
                     case LaunchType.Physics_Launch:
-                        // Set anchor to exact grapple point
                         m_springJoint2D.connectedAnchor = grapplePoint;
-                        m_springJoint2D.anchor = Vector2.zero; // Center on player
+                        m_springJoint2D.anchor = Vector2.zero; 
                         
-                        // Always use the minimum distance
                         m_springJoint2D.distance = minimumPlayerDistance;
                         
-                        // Set the joint to be non-elastic for better control
-                        m_springJoint2D.dampingRatio = 1.0f; // Critical damping
+                        m_springJoint2D.dampingRatio = 1.0f;
                         
-                        // Use the dynamic launch speed for spring frequency
                         m_springJoint2D.frequency = currentLaunchSpeed;
                         m_springJoint2D.enabled = true;
                         
-                        // Force the distance pull on first connection
                         distanceChanged = true;
                         break;
                     case LaunchType.Transform_Launch:
@@ -392,14 +383,12 @@ public class GrapplingGun : MonoBehaviour
             m_springJoint2D.enabled = false;
         }
         
-        // Reset current launch speed
         currentLaunchSpeed = launchSpeed;
     }
 
     public void SetMinimumPlayerDistance(float distance)
     {
         minimumPlayerDistance = Mathf.Max(0, distance);
-        // The previous distance tracking will handle the update
     }
 
     public float GetMinimumPlayerDistance()
@@ -409,18 +398,15 @@ public class GrapplingGun : MonoBehaviour
 
     private void OnDrawGizmosSelected()
     {
-        // Draw the minimum distance sphere around player in play mode
         if (Application.isPlaying && validGrapple)
         {
             Gizmos.color = new Color(0, 1, 0, 0.3f);
             Gizmos.DrawWireSphere(transform.position, minimumPlayerDistance);
             
-            // Draw a line from player to grapple point
             Gizmos.color = Color.white;
             Gizmos.DrawLine(transform.position, grapplePoint);
         }
         
-        // Drawing debug visualizations
         if (firePoint != null)
         {
             if (hasMaxDistance)
@@ -441,7 +427,6 @@ public class GrapplingGun : MonoBehaviour
                 }
             }
             
-            // Draw grapple distance ranges
             if (useDynamicLaunchSpeed)
             {
                 Gizmos.color = Color.yellow;
@@ -454,7 +439,6 @@ public class GrapplingGun : MonoBehaviour
         
         if (validGrapple && Application.isPlaying)
         {
-            // Draw actual grapple point
             Gizmos.color = Color.red;
             Gizmos.DrawWireSphere(grapplePoint, 0.2f);
         }
