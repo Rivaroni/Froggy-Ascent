@@ -12,6 +12,7 @@ public class PlayerAnimationController : MonoBehaviour
     public static readonly string ANIM_IS_WALKING = "IsWalking";
     public static readonly string ANIM_CANCEL_JUMP_CHARGE = "CancelJumpCharge";
     public static readonly string ANIM_TONGUE_UP = "TongueUp";
+    public static readonly string ANIM_TONGUE = "Tongue";
     
     private void Awake()
     {
@@ -36,6 +37,11 @@ public class PlayerAnimationController : MonoBehaviour
     public void SetTongueUp(bool isTongueUp)
     {
         animator.SetBool(ANIM_TONGUE_UP, isTongueUp);
+    }
+    
+    public void SetTongue(bool isTongue)
+    {
+        animator.SetBool(ANIM_TONGUE, isTongue);
     }
     
     public void TriggerJump()

@@ -152,12 +152,12 @@ TextureImporter:
       name: frog_attackforward_strip6_0
       rect:
         serializedVersion: 2
-        x: 13
-        y: 9
-        width: 11
-        height: 9
+        x: 61
+        y: 27
+        width: 14
+        height: 10
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
@@ -173,12 +173,12 @@ TextureImporter:
       name: frog_attackforward_strip6_1
       rect:
         serializedVersion: 2
-        x: 62
-        y: 9
-        width: 12
-        height: 10
+        x: 109
+        y: 27
+        width: 15
+        height: 11
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
@@ -194,12 +194,12 @@ TextureImporter:
       name: frog_attackforward_strip6_2
       rect:
         serializedVersion: 2
-        x: 110
+        x: 13
         y: 9
-        width: 13
-        height: 11
+        width: 11
+        height: 9
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
@@ -215,12 +215,12 @@ TextureImporter:
       name: frog_attackforward_strip6_3
       rect:
         serializedVersion: 2
-        x: 165
+        x: 62
         y: 9
-        width: 34
-        height: 12
+        width: 12
+        height: 10
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
@@ -236,12 +236,12 @@ TextureImporter:
       name: frog_attackforward_strip6_4
       rect:
         serializedVersion: 2
-        x: 215
+        x: 110
         y: 9
-        width: 27
-        height: 12
+        width: 13
+        height: 11
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
@@ -257,12 +257,12 @@ TextureImporter:
       name: frog_attackforward_strip6_5
       rect:
         serializedVersion: 2
-        x: 264
-        y: 9
-        width: 11
-        height: 9
-      alignment: 0
-      pivot: {x: 0, y: 0}
+        x: 164
+        y: 10
+        width: 18
+        height: 12
+      alignment: 9
+      pivot: {x: 0.6, y: 0.4}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
@@ -270,6 +270,48 @@ TextureImporter:
       bones: []
       spriteID: d6731b90d2b2149dc9fe991a43d55257
       internalID: 1286524316
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: frog_attackforward_strip6_6
+      rect:
+        serializedVersion: 2
+        x: 214
+        y: 10
+        width: 16
+        height: 12
+      alignment: 9
+      pivot: {x: 0.6, y: 0.4}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0b27cd30c6e5041f1aa7b60eb1c5a654
+      internalID: -448194958
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: frog_attackforward_strip6_7
+      rect:
+        serializedVersion: 2
+        x: 264
+        y: 9
+        width: 11
+        height: 9
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 226dd6666a7f349548b98de113608b83
+      internalID: -638855943
       vertices: []
       indices: 
       edges: []
@@ -291,6 +333,8 @@ TextureImporter:
       frog_attackforward_strip6_3: -310674214
       frog_attackforward_strip6_4: 442931338
       frog_attackforward_strip6_5: 1286524316
+      frog_attackforward_strip6_6: -448194958
+      frog_attackforward_strip6_7: -638855943
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
