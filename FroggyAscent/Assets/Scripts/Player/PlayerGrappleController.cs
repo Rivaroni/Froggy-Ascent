@@ -8,11 +8,11 @@ public class PlayerGrappleController : MonoBehaviour
     public float maxChargeTime = 1.5f;
     public float maxGrappleAngle = 80f;
     public bool showAimLine = true;
-    
+
     [Header("Charge Oscillation")]
     public bool enableChargeOscillation = true;
     private bool isDischarging = false;
-    
+
     [Header("Input Buffer Settings")]
     public float inputBufferDuration = 0.2f;
 
@@ -28,12 +28,12 @@ public class PlayerGrappleController : MonoBehaviour
     private float chargeAmount = 0f;
     private bool isFacingRight = true;
     private Vector2 shootDirection;
-    
+
     private float storedHorizontalInput = 0f;
     private float bufferedHorizontalInput = 0f;
     private float inputBufferTimer = 0f;
     private bool isBufferActive = false;
-    
+
     private int direction = 1;
 
     private PlayerMovementController movementController;
@@ -54,7 +54,7 @@ public class PlayerGrappleController : MonoBehaviour
     private void Awake()
     {
         SetupLineRenderer();
-        
+
         movementController = GetComponent<PlayerMovementController>();
         rb = GetComponent<Rigidbody2D>();
         animationController = GetComponent<PlayerAnimationController>();
@@ -118,7 +118,7 @@ public class PlayerGrappleController : MonoBehaviour
             if (grapplingGun.m_springJoint2D)
                 grapplingGun.m_springJoint2D.enabled = false;
         }
-        
+
         if (animationController != null)
         {
             animationController.SetTongueUp(false);
@@ -147,7 +147,7 @@ public class PlayerGrappleController : MonoBehaviour
             currentState = GrappleState.Idle;
             if (firePointSprite != null)
                 firePointSprite.enabled = false;
-            
+
             if (animationController != null)
             {
                 animationController.SetTongueUp(false);
@@ -160,11 +160,11 @@ public class PlayerGrappleController : MonoBehaviour
         {
             ReleaseGrapple();
         }
-        
+
         if (isBufferActive && inputBufferTimer > 0f)
         {
             inputBufferTimer -= Time.deltaTime;
-            
+
             if (inputBufferTimer <= 0f && currentState == GrappleState.Charging)
             {
                 storedHorizontalInput = 0f;
@@ -186,9 +186,9 @@ public class PlayerGrappleController : MonoBehaviour
         inputBufferTimer = 0f;
         isBufferActive = false;
         isDischarging = false;
-        
+
         direction = transform.localScale.x > 0 ? 1 : -1;
-        
+
         if (movementController != null)
         {
             movementController.Stop();
@@ -221,12 +221,12 @@ public class PlayerGrappleController : MonoBehaviour
             CancelGrappleCharge();
             return;
         }
-        
+
         if (movementController != null)
         {
             movementController.Stop();
         }
-        
+
         if (enableChargeOscillation)
         {
             if (!isDischarging)
@@ -253,16 +253,16 @@ public class PlayerGrappleController : MonoBehaviour
             chargeAmount += Time.deltaTime / maxChargeTime;
             chargeAmount = Mathf.Clamp01(chargeAmount);
         }
-        
+
         if (!Mathf.Approximately(horizontalInput, 0f))
         {
             isBufferActive = false;
             storedHorizontalInput = horizontalInput;
-            
+
             if (horizontalInput * direction < 0)
             {
             }
-            
+
             if (inputBufferTimer <= 0)
             {
                 bufferedHorizontalInput = horizontalInput;
@@ -274,14 +274,14 @@ public class PlayerGrappleController : MonoBehaviour
             inputBufferTimer = inputBufferDuration;
             isBufferActive = true;
         }
-        
+
         float targetAngle = Mathf.Lerp(0, maxAngle, chargeAmount);
-        
+
         if (Mathf.Abs(storedHorizontalInput) > 0.1f)
         {
             if (storedHorizontalInput > 0)
             {
-                 currentAngle = Mathf.Min(targetAngle, maxGrappleAngle);
+                currentAngle = Mathf.Min(targetAngle, maxGrappleAngle);
             }
             else
             {
@@ -292,13 +292,13 @@ public class PlayerGrappleController : MonoBehaviour
         {
             currentAngle = 90f;
         }
-        
+
         if (grapplingGun && grapplingGun.gunPivot)
         {
             grapplingGun.gunPivot.localRotation = Quaternion.identity;
-            
+
             bool isLeft = direction < 0;
-            
+
             if (Mathf.Approximately(currentAngle, 90f))
             {
                 grapplingGun.gunPivot.Rotate(0, 0, 90f);
@@ -318,7 +318,7 @@ public class PlayerGrappleController : MonoBehaviour
     {
         return direction;
     }
-    
+
     public void SetDirection(int newDirection)
     {
         direction = newDirection;
@@ -327,7 +327,7 @@ public class PlayerGrappleController : MonoBehaviour
     private void CalculateShootDirection()
     {
         float angleToUse;
-        
+
         if (Mathf.Approximately(storedHorizontalInput, 0f))
         {
             angleToUse = 90f;
@@ -336,11 +336,11 @@ public class PlayerGrappleController : MonoBehaviour
         {
             angleToUse = Mathf.Abs(currentAngle);
         }
-        
+
         float angleInRadians = angleToUse * Mathf.Deg2Rad;
-        
+
         bool isPlayerFacingLeft = direction < 0;
-        
+
         if (Mathf.Approximately(angleToUse, 90f))
         {
             shootDirection = new Vector2(0f, 1f);
@@ -350,14 +350,14 @@ public class PlayerGrappleController : MonoBehaviour
             if (!isPlayerFacingLeft)
             {
                 shootDirection = new Vector2(
-                    Mathf.Cos(angleInRadians), 
+                    Mathf.Cos(angleInRadians),
                     Mathf.Sin(angleInRadians)
                 );
             }
             else
             {
                 shootDirection = new Vector2(
-                    Mathf.Cos(angleInRadians), 
+                    Mathf.Cos(angleInRadians),
                     Mathf.Sin(angleInRadians)
                 );
             }
@@ -365,18 +365,18 @@ public class PlayerGrappleController : MonoBehaviour
         else if (!isPlayerFacingLeft)
         {
             shootDirection = new Vector2(
-                Mathf.Cos(angleInRadians), 
+                Mathf.Cos(angleInRadians),
                 Mathf.Sin(angleInRadians)
             );
         }
         else
         {
             shootDirection = new Vector2(
-                -Mathf.Cos(angleInRadians), 
+                -Mathf.Cos(angleInRadians),
                 Mathf.Sin(angleInRadians)
             );
         }
-        
+
         shootDirection.Normalize();
     }
 
@@ -388,19 +388,19 @@ public class PlayerGrappleController : MonoBehaviour
             CancelGrappleCharge();
             return;
         }
-        
+
         if (aimLineRenderer)
             aimLineRenderer.enabled = false;
 
         if (firePointSprite != null)
             firePointSprite.enabled = false;
-        
+
         currentState = GrappleState.Shooting;
-        
+
         CalculateShootDirection();
-        
+
         bool isTongueUp = Mathf.Approximately(shootDirection.x, 0f) && shootDirection.y > 0.9f;
-        
+
         if (animationController != null)
         {
             if (isTongueUp)
@@ -413,14 +413,14 @@ public class PlayerGrappleController : MonoBehaviour
                 animationController.SetTongueUp(false);
                 animationController.SetTongue(true);
             }
-            
+
             animationController.TriggerJump();
         }
-        
+
         if (grapplingGun)
         {
             grapplingGun.SetGrapplePoint(shootDirection);
-            
+
             if (grapplingGun.validGrapple && grapplingGun.hitObject != null)
             {
                 if (grapplingGun.hitObject.CompareTag("MovingPlatform"))
@@ -428,16 +428,16 @@ public class PlayerGrappleController : MonoBehaviour
                     transform.parent = grapplingGun.hitObject.transform;
                 }
             }
-            
+
             grapplingGun.Grapple();
-            
+
             if (grapplingGun.m_springJoint2D.enabled)
             {
                 currentState = GrappleState.Connected;
                 PullTowardsGrapple();
             }
         }
-        
+
         storedHorizontalInput = 0f;
         bufferedHorizontalInput = 0f;
         inputBufferTimer = 0f;
@@ -462,6 +462,46 @@ public class PlayerGrappleController : MonoBehaviour
             transform.parent = null;
         }
 
+        Vector2 releaseVelocity = Vector2.zero;
+        if (grapplingGun && grapplingGun.m_rigidbody)
+        {
+            releaseVelocity = grapplingGun.m_rigidbody.velocity;
+        }
+
+        if (Mathf.Abs(releaseVelocity.x) > 0.5f)
+        {
+            int velocityDirection = releaseVelocity.x > 0 ? 1 : -1;
+
+
+            if (direction != velocityDirection)
+            {
+                direction = velocityDirection;
+
+                Vector3 newScale = transform.localScale;
+                newScale.x = Mathf.Abs(newScale.x) * direction;
+                transform.localScale = newScale;
+
+                PlayerController playerController = GetComponent<PlayerController>();
+                if (playerController != null)
+                {
+
+                    if (playerController.canvasTransform != null)
+                    {
+                        playerController.canvasTransform.localScale = new Vector3(
+                            -transform.localScale.x,
+                            playerController.canvasTransform.localScale.y,
+                            playerController.canvasTransform.localScale.z);
+                    }
+                }
+
+                PlayerJumpController jumpController = GetComponent<PlayerJumpController>();
+                if (jumpController != null)
+                {
+                    jumpController.SetDirection(direction);
+                }
+            }
+        }
+
         if (grapplingGun)
         {
             grapplingGun.grappleRope.enabled = false;
@@ -470,7 +510,7 @@ public class PlayerGrappleController : MonoBehaviour
             if (grapplingGun.m_rigidbody)
                 grapplingGun.m_rigidbody.gravityScale = 4f;
         }
-        
+
         if (animationController != null)
         {
             animationController.SetTongueUp(false);
@@ -486,15 +526,15 @@ public class PlayerGrappleController : MonoBehaviour
     public void CancelGrappleCharge()
     {
         if (currentState != GrappleState.Charging) return;
-        
+
         currentState = GrappleState.Idle;
-        
+
         if (aimLineRenderer)
             aimLineRenderer.enabled = false;
 
         if (firePointSprite != null)
             firePointSprite.enabled = false;
-            
+
         if (animationController != null)
         {
             animationController.SetTongueUp(false);
@@ -502,7 +542,7 @@ public class PlayerGrappleController : MonoBehaviour
             animationController.TriggerCancelJumpCharge();
             animationController.ResetJumpStartTrigger();
         }
-            
+
         storedHorizontalInput = 0f;
         bufferedHorizontalInput = 0f;
         inputBufferTimer = 0f;
@@ -514,9 +554,9 @@ public class PlayerGrappleController : MonoBehaviour
     private void DrawAimLine()
     {
         if (!aimLineRenderer || !grapplingGun || !grapplingGun.firePoint || !showAimLine) return;
-        
+
         Vector2 direction;
-        
+
         if (Mathf.Approximately(storedHorizontalInput, 0f))
         {
             direction = new Vector2(0f, 1f);
@@ -526,20 +566,20 @@ public class PlayerGrappleController : MonoBehaviour
             float angleToUse = Mathf.Abs(currentAngle);
             float angleInRadians = angleToUse * Mathf.Deg2Rad;
             bool isPlayerFacingLeft = this.direction < 0;
-            
+
             if (storedHorizontalInput > 0)
             {
                 if (!isPlayerFacingLeft)
                 {
                     direction = new Vector2(
-                        Mathf.Cos(angleInRadians), 
+                        Mathf.Cos(angleInRadians),
                         Mathf.Sin(angleInRadians)
                     );
                 }
                 else
                 {
                     direction = new Vector2(
-                        Mathf.Cos(angleInRadians), 
+                        Mathf.Cos(angleInRadians),
                         Mathf.Sin(angleInRadians)
                     );
                 }
@@ -547,24 +587,24 @@ public class PlayerGrappleController : MonoBehaviour
             else if (!isPlayerFacingLeft)
             {
                 direction = new Vector2(
-                    Mathf.Cos(angleInRadians), 
+                    Mathf.Cos(angleInRadians),
                     Mathf.Sin(angleInRadians)
                 );
             }
             else
             {
                 direction = new Vector2(
-                    -Mathf.Cos(angleInRadians), 
+                    -Mathf.Cos(angleInRadians),
                     Mathf.Sin(angleInRadians)
                 );
             }
         }
-        
+
         direction.Normalize();
-        
+
         Vector3 startPoint = grapplingGun.firePoint.position;
         float lineLength = grapplingGun.maxDistnace > 0 ? grapplingGun.maxDistnace : aimLineLength;
-        
+
         for (int i = 0; i < aimLinePoints; i++)
         {
             float t = i / (float)(aimLinePoints - 1);
@@ -577,22 +617,22 @@ public class PlayerGrappleController : MonoBehaviour
     {
         return currentState;
     }
-    
+
     public bool IsCharging()
     {
         return currentState == GrappleState.Charging;
     }
-    
+
     public float GetStoredHorizontalInput()
     {
         return storedHorizontalInput;
     }
-    
+
     public float GetChargeAmount()
     {
         return chargeAmount;
     }
-    
+
     public bool IsDischarging()
     {
         return isDischarging;

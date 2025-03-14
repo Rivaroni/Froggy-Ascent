@@ -28998,7 +28998,7 @@ BoxCollider2D:
   m_IsTrigger: 0
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: -0.035091996}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -29009,7 +29009,7 @@ BoxCollider2D:
     adaptiveTiling: 0
   m_AutoTiling: 0
   serializedVersion: 2
-  m_Size: {x: 0.9, y: 0.94}
+  m_Size: {x: 0.9, y: 1.010184}
   m_EdgeRadius: 0.000001
 --- !u!231 &1944464481
 SpringJoint2D:
@@ -29120,7 +29120,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   rayLength: 1.5
   numberOfRays: 5
-  raySpread: 0.99
+  raySpread: 0.98
   groundLayer:
     serializedVersion: 2
     m_Bits: 64

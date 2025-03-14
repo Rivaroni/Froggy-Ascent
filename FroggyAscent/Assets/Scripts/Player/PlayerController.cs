@@ -155,16 +155,51 @@ public class PlayerController : MonoBehaviour
                                         jumpController.GetCurrentJumpForce());
     }
 
-    public void SetGrappling(bool grappling)
+public void SetGrappling(bool grappling)
+{
+    if (isGrappling != grappling)
     {
         isGrappling = grappling;
 
         if (grappling)
         {
-            if (jumpController.IsChargingJump())
+            if (jumpController != null && jumpController.IsChargingJump())
             {
                 jumpController.CancelJumpCharge();
             }
         }
+        else
+        {
+            if (grappleController != null)
+            {
+                int grappleDirection = grappleController.GetDirection();
+                bool needsFlip = false;
+                
+                if ((transform.localScale.x > 0 && grappleDirection < 0) || 
+                    (transform.localScale.x < 0 && grappleDirection > 0))
+                {
+                    transform.localScale = new Vector3(
+                        -transform.localScale.x, 
+                        transform.localScale.y, 
+                        transform.localScale.z);
+                    
+                    needsFlip = true;
+                }
+                
+                if (needsFlip && canvasTransform != null)
+                {
+                    canvasTransform.localScale = new Vector3(
+                        -transform.localScale.x, 
+                        canvasTransform.localScale.y, 
+                        canvasTransform.localScale.z);
+                }
+                
+                if (jumpController != null)
+                {
+                    jumpController.SetDirection(grappleDirection);
+                }
+            }
+        }
     }
+}
 }
