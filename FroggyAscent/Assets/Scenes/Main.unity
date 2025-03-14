@@ -33276,8 +33276,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   grapplingGun: {fileID: 88406386}
   m_lineRenderer: {fileID: 2101761075}
-  percision: 40
-  straightenLineSpeed: 7
+  tongueTexture: {fileID: 2800000, guid: 924f708e9f26a479b99bb6f3fdb1ebb0, type: 3}
+  pixelSize: 0.4
+  percision: 15
+  straightenLineSpeed: 10
   ropeAnimationCurve:
     serializedVersion: 2
     m_Curve:
@@ -33381,8 +33383,8 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  ropeProgressionSpeed: 6.5
-  isGrappling: 0
+  ropeProgressionSpeed: 7
+  isGrappling: 1
 --- !u!120 &2101761075
 LineRenderer:
   serializedVersion: 2
@@ -33430,7 +33432,7 @@ LineRenderer:
   - {x: 0, y: 0, z: 1}
   m_Parameters:
     serializedVersion: 3
-    widthMultiplier: 0.2
+    widthMultiplier: 0.15
     widthCurve:
       serializedVersion: 2
       m_Curve:
