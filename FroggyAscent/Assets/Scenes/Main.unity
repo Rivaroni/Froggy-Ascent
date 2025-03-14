@@ -23070,7 +23070,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: 152, y: -31.999878}
+  m_AnchoredPosition: {x: 152.00006, y: -32}
   m_SizeDelta: {x: 160, y: 30}
   m_Pivot: {x: 1, y: 0}
 --- !u!114 &1845842975
@@ -27592,8 +27592,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2f71851e049af490a8ee466103fccc91, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  swingForce: 2
-  maxSwingSpeed: 13
+  swingForce: 2.5
+  maxSwingSpeed: 15
   arcMultiplier: 2
   upwardBoost: 0.7
   useRawInput: 0
@@ -27604,11 +27604,15 @@ MonoBehaviour:
   apexBoostEnabled: 1
   passiveSwingMultiplier: 1.5
   standardBoostMultiplier: 1.5
-  verticalVelocityThreshold: 1.5
-  apexTimingWindow: 0.3
+  verticalVelocityThreshold: 2
+  apexTimingWindow: 0.2
   apexBoostAmount: 2
   minMomentumThreshold: 5
   maxMomentumThreshold: 20
+  aboveAttachmentDamping: 0.9
+  highAngleDamping: 0.7
+  maxVerticalAngleThreshold: 50
+  naturalArcBias: 1
 --- !u!1 &1971905925
 GameObject:
   m_ObjectHideFlags: 0

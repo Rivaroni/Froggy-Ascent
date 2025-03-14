@@ -8,6 +8,12 @@ public class GrappleSwingController : MonoBehaviour
     public float arcMultiplier = 0.2f;
     public float upwardBoost = 0.3f;
     public bool useRawInput = false;
+
+    [Header("Swing Arc Control")]
+    public float aboveAttachmentDamping = 0.8f;
+    public float highAngleDamping = 0.6f;
+    public float maxVerticalAngleThreshold = 65f;
+    public float naturalArcBias = 0.3f;
     
     [Header("Release Boost Settings")]
     public float releaseBoostMultiplier = 1.7f;
@@ -26,7 +32,7 @@ public class GrappleSwingController : MonoBehaviour
     [Header("Momentum Settings")]
     public float minMomentumThreshold = 5f;
     public float maxMomentumThreshold = 20f;
-    
+
     private Rigidbody2D rb;
     private PlayerGrappleController grappleController;
     private GrapplingGun grapplingGun;
@@ -92,6 +98,7 @@ public class GrappleSwingController : MonoBehaviour
         {
             swingDuration += Time.deltaTime;
             
+            // Track peak momentum during swing
             float currentMomentum = rb.velocity.magnitude;
             if (currentMomentum > peakSwingMomentum)
             {
@@ -132,7 +139,7 @@ public class GrappleSwingController : MonoBehaviour
         
         if (wasSwinging && !isSwinging)
         {
-            Debug.Log($"[Grapple Release] Current velocity before processing: {rb.velocity} | Peak momentum: {peakSwingMomentum}");
+//            Debug.Log($"[Grapple Release] Current velocity before processing: {rb.velocity} | Peak momentum: {peakSwingMomentum}");
             
             if (IsActuallySwinging())
             {
@@ -146,7 +153,7 @@ public class GrappleSwingController : MonoBehaviour
                 rb.velocity = preservedVelocity;
             }
             
-            Debug.Log($"[Grapple Release] Final velocity after processing: {rb.velocity}");
+           // Debug.Log($"[Grapple Release] Final velocity after processing: {rb.velocity}");
             
             hasAppliedInput = false;
             timeSinceLastInput = 0f;
@@ -170,10 +177,10 @@ public class GrappleSwingController : MonoBehaviour
         
         bool isSwinging = hasArcMovement || grappleBelowPlayer || isPendulumSwing || swingDuration > 0.3f;
         
-        Debug.Log($"[Grapple Release] Dot: {dotProduct:F2}, Velocity: {lastSwingVelocity}, " +
-                 $"Magnitude: {lastSwingVelocity.magnitude:F2}, Arc Movement: {hasArcMovement}, " +
-                 $"Below: {grappleBelowPlayer}, Above: {grappleAbovePlayer}, At Apex: {wasAtApex}, Near Apex: {wasNearApex}, " +
-                 $"Horiz Vel: {hasHorizontalVelocity}, Apex Given: {hasGivenApexBoost}, Duration: {swingDuration:F2}, IS_SWING: {isSwinging}");
+        //Debug.Log($"[Grapple Release] Dot: {dotProduct:F2}, Velocity: {lastSwingVelocity}, " +
+        //         $"Magnitude: {lastSwingVelocity.magnitude:F2}, Arc Movement: {hasArcMovement}, " +
+        //          $"Below: {grappleBelowPlayer}, Above: {grappleAbovePlayer}, At Apex: {wasAtApex}, Near Apex: {wasNearApex}, " +
+        //          $"Horiz Vel: {hasHorizontalVelocity}, Apex Given: {hasGivenApexBoost}, Duration: {swingDuration:F2}, IS_SWING: {isSwinging}");
         
         return isSwinging;
     }
@@ -252,7 +259,7 @@ public class GrappleSwingController : MonoBehaviour
             Debug.Log($"[Apex Input Boost] Applied {(isExactApex ? "exact" : "near")} apex boost: {boostedVelocity} | Upward boost: {dynamicUpwardBoost}");
             return;
         }
-                
+        
         Vector2 tangentialVelocity = Vector2.Dot(releaseVelocity, tangentialDir) * tangentialDir;
         
         float arcBoostMultiplier = Mathf.Lerp(1.2f, 1.8f, perpendicularity);
@@ -307,6 +314,7 @@ public class GrappleSwingController : MonoBehaviour
             
         if (Mathf.Abs(horizontalInput) < 0.1f)
         {
+            ApplyNaturalArcMotion();
             return;
         }
         
@@ -314,7 +322,7 @@ public class GrappleSwingController : MonoBehaviour
         float distanceToGrapplePoint = vectorToGrapplePoint.magnitude;
         Vector2 dirToGrapplePoint = vectorToGrapplePoint / distanceToGrapplePoint;
         
-        float swingAngle = Mathf.Atan2(vectorToGrapplePoint.y, vectorToGrapplePoint.x);
+        float swingAngle = Mathf.Atan2(vectorToGrapplePoint.y, vectorToGrapplePoint.x) * Mathf.Rad2Deg;
         
         Vector2 perpendicularDir;
         
@@ -333,14 +341,59 @@ public class GrappleSwingController : MonoBehaviour
         
         float heightRatio = (transform.position.y - grapplingGun.grapplePoint.y) / distanceToGrapplePoint;
         
+        bool isAboveAttachment = transform.position.y > grapplingGun.grapplePoint.y;
+        
         float heightMultiplier = Mathf.Clamp01(1.0f - heightRatio);
+        
+        float absoluteVerticalAngle = Mathf.Abs(90f - Mathf.Abs(swingAngle));
+        float angleDampingFactor = 1.0f;
+        
+        if (absoluteVerticalAngle > maxVerticalAngleThreshold)
+        {
+            float angleRatio = (absoluteVerticalAngle - maxVerticalAngleThreshold) / 
+                              (90f - maxVerticalAngleThreshold);
+            angleDampingFactor = Mathf.Lerp(1.0f, highAngleDamping, angleRatio);
+        }
+
+        float attachmentDampingFactor = isAboveAttachment ? aboveAttachmentDamping : 1.0f;
+        
         float speedRatio = Mathf.Clamp01(tangentialSpeed / maxSwingSpeed);
         
-        float adjustedForce = swingForce * (1f - speedRatio) * (1f + heightMultiplier);
+        float adjustedForce = swingForce * (1f - speedRatio) * heightMultiplier * 
+                             angleDampingFactor * attachmentDampingFactor;
+
+        float upwardFactor = Mathf.Clamp01(1.0f - absoluteVerticalAngle / 90f);
+        Vector2 upwardForce = Vector2.up * adjustedForce * upwardBoost * upwardFactor;
         
-        Vector2 upwardForce = Vector2.up * adjustedForce * upwardBoost;
+        Vector2 pendulumInfluence = CalculatePendulumDirection() * adjustedForce * naturalArcBias;
         
         rb.AddForce(perpendicularDir * adjustedForce, ForceMode2D.Force);
         rb.AddForce(upwardForce, ForceMode2D.Force);
+        rb.AddForce(pendulumInfluence, ForceMode2D.Force);
+    }
+    
+    private void ApplyNaturalArcMotion()
+    {
+        Vector2 pendulumDir = CalculatePendulumDirection();
+        
+        float naturalForce = swingForce * 0.15f;
+        
+        rb.AddForce(pendulumDir * naturalForce, ForceMode2D.Force);
+    }
+    
+    private Vector2 CalculatePendulumDirection()
+    {
+        Vector2 toAttachment = grapplingGun.grapplePoint - (Vector2)transform.position;
+        float angle = Mathf.Atan2(toAttachment.y, toAttachment.x) * Mathf.Rad2Deg;
+        
+        Vector2 gravityDirection = Physics2D.gravity.normalized;
+        Vector2 normalToRope = new Vector2(-toAttachment.y, toAttachment.x).normalized;
+        
+        if (Vector2.Dot(normalToRope, gravityDirection) > 0)
+        {
+            normalToRope = -normalToRope;
+        }
+        
+        return normalToRope;
     }
 }
