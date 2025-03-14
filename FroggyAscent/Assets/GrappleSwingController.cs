@@ -10,11 +10,22 @@ public class GrappleSwingController : MonoBehaviour
     public bool useRawInput = false;
     
     [Header("Release Boost Settings")]
-    public float releaseBoostMultiplier = 1.5f;
-    public float upwardReleaseBoost = 5f;
+    public float releaseBoostMultiplier = 1.7f;
+    public float minUpwardReleaseBoost = 2f;
+    public float maxUpwardReleaseBoost = 8f;
     public float maxReleaseVelocity = 25f;
     public bool apexBoostEnabled = true;
-    public float passiveSwingMultiplier = 1.2f;
+    public float passiveSwingMultiplier = 1.5f;
+    public float standardBoostMultiplier = 1.5f;
+    
+    [Header("Apex Detection Settings")]
+    public float verticalVelocityThreshold = 4.0f;
+    public float apexTimingWindow = 0.2f;
+    public float apexBoostAmount = 1.8f;
+    
+    [Header("Momentum Settings")]
+    public float minMomentumThreshold = 5f;
+    public float maxMomentumThreshold = 20f;
     
     private Rigidbody2D rb;
     private PlayerGrappleController grappleController;
@@ -25,6 +36,9 @@ public class GrappleSwingController : MonoBehaviour
     private Vector2 swingDirection = Vector2.zero;
     private bool hasAppliedInput = false;
     private float timeSinceLastInput = 0f;
+    private float timeAtLowVerticalSpeed = 0f;
+    
+    private bool hasGivenApexBoost = false;
     
     private void Awake()
     {
@@ -37,15 +51,23 @@ public class GrappleSwingController : MonoBehaviour
     private bool wasSwinging = false;
     private Vector2 lastSwingVelocity;
     private bool wasAtApex = false;
-    private float verticalVelocityThreshold = 2.0f;
+    private bool wasNearApex = false;
     private Vector2 lastGrapplePoint;
     private Vector2 lastGrappleDirection;
     private float swingDuration = 0f;
+    private float lastHorizontalInput = 0f;
+    private float lowestVerticalVelocity = 1000f;
+    private float peakSwingMomentum = 0f;
 
     private void Update()
     {
         bool isGrappling = grappleController.GetCurrentState() == PlayerGrappleController.GrappleState.Connected ||
                          grappleController.GetCurrentState() == PlayerGrappleController.GrappleState.Pulling;
+        
+        if (!isGrappling)
+        {
+            hasGivenApexBoost = false;
+        }
         
         float horizontalInput = useRawInput ? 
             Input.GetAxisRaw("Horizontal") : 
@@ -55,6 +77,7 @@ public class GrappleSwingController : MonoBehaviour
         {
             hasAppliedInput = true;
             timeSinceLastInput = 0f;
+            lastHorizontalInput = horizontalInput;
         }
         else if (hasAppliedInput)
         {
@@ -69,7 +92,33 @@ public class GrappleSwingController : MonoBehaviour
         {
             swingDuration += Time.deltaTime;
             
-            wasAtApex = Mathf.Abs(rb.velocity.y) < verticalVelocityThreshold;
+            float currentMomentum = rb.velocity.magnitude;
+            if (currentMomentum > peakSwingMomentum)
+            {
+                peakSwingMomentum = currentMomentum;
+            }
+            
+            float currentVerticalVelocity = Mathf.Abs(rb.velocity.y);
+            
+            if (currentVerticalVelocity < lowestVerticalVelocity)
+            {
+                lowestVerticalVelocity = currentVerticalVelocity;
+            }
+            
+            if (currentVerticalVelocity < verticalVelocityThreshold)
+            {
+                timeAtLowVerticalSpeed += Time.deltaTime;
+                
+                wasAtApex = currentVerticalVelocity < verticalVelocityThreshold * 0.5f;
+                
+                wasNearApex = timeAtLowVerticalSpeed < apexTimingWindow || 
+                             currentVerticalVelocity < lowestVerticalVelocity + 2.0f;
+            }
+            else
+            {
+                timeAtLowVerticalSpeed = 0f;
+            }
+            
             lastSwingVelocity = rb.velocity;
             lastGrapplePoint = grapplingGun.grapplePoint;
             lastGrappleDirection = (lastGrapplePoint - (Vector2)transform.position).normalized;
@@ -77,11 +126,13 @@ public class GrappleSwingController : MonoBehaviour
         else
         {
             swingDuration = 0f;
+            timeAtLowVerticalSpeed = 0f;
+            lowestVerticalVelocity = 1000f;
         }
         
         if (wasSwinging && !isSwinging)
         {
-            Debug.Log($"[Grapple Release] Current velocity before processing: {rb.velocity}");
+            Debug.Log($"[Grapple Release] Current velocity before processing: {rb.velocity} | Peak momentum: {peakSwingMomentum}");
             
             if (IsActuallySwinging())
             {
@@ -99,6 +150,7 @@ public class GrappleSwingController : MonoBehaviour
             
             hasAppliedInput = false;
             timeSinceLastInput = 0f;
+            peakSwingMomentum = 0f;
         }
     }
     
@@ -120,8 +172,8 @@ public class GrappleSwingController : MonoBehaviour
         
         Debug.Log($"[Grapple Release] Dot: {dotProduct:F2}, Velocity: {lastSwingVelocity}, " +
                  $"Magnitude: {lastSwingVelocity.magnitude:F2}, Arc Movement: {hasArcMovement}, " +
-                 $"Below: {grappleBelowPlayer}, Above: {grappleAbovePlayer}, " +
-                 $"Horiz Vel: {hasHorizontalVelocity}, Duration: {swingDuration:F2}, IS_SWING: {isSwinging}");
+                 $"Below: {grappleBelowPlayer}, Above: {grappleAbovePlayer}, At Apex: {wasAtApex}, Near Apex: {wasNearApex}, " +
+                 $"Horiz Vel: {hasHorizontalVelocity}, Apex Given: {hasGivenApexBoost}, Duration: {swingDuration:F2}, IS_SWING: {isSwinging}");
         
         return isSwinging;
     }
@@ -134,72 +186,112 @@ public class GrappleSwingController : MonoBehaviour
         }
     }
     
+    private float CalculateUpwardBoostAmount()
+    {
+        float momentumRatio = Mathf.InverseLerp(minMomentumThreshold, maxMomentumThreshold, peakSwingMomentum);
+        
+        return Mathf.Lerp(minUpwardReleaseBoost, maxUpwardReleaseBoost, momentumRatio);
+    }
+    
     private void ApplyReleaseBoost()
     {
         Vector2 releaseVelocity = lastSwingVelocity;
         Vector2 boostedVelocity;
-        bool isPassiveSwing = !hasAppliedInput || timeSinceLastInput > 0.5f;
         
-        if (isPassiveSwing && releaseVelocity.magnitude > 3f)
-        {
-            boostedVelocity = releaseVelocity * passiveSwingMultiplier;
-            boostedVelocity += Vector2.up * upwardReleaseBoost * 0.5f;
-            
-            if (boostedVelocity.magnitude > maxReleaseVelocity)
-            {
-                boostedVelocity = boostedVelocity.normalized * maxReleaseVelocity;
-            }
-            
-            rb.velocity = boostedVelocity;
-            Debug.Log($"[Passive Swing] Applied momentum preservation: {boostedVelocity}");
-            return;
-        }
-        
-        bool grappleAbovePlayer = lastGrapplePoint.y > transform.position.y + 0.5f;
-        bool isPendulumSwing = grappleAbovePlayer && Mathf.Abs(lastSwingVelocity.x) > 3f;
-       
-        if (isPendulumSwing)
-        {
-            float horizontalVelocity = lastSwingVelocity.x * 1.3f;
-            boostedVelocity = new Vector2(horizontalVelocity, upwardReleaseBoost * 1.3f);
-            
-            if (boostedVelocity.magnitude > maxReleaseVelocity)
-            {
-                boostedVelocity = boostedVelocity.normalized * maxReleaseVelocity;
-            }
-            
-            rb.velocity = boostedVelocity;
-            return;
-        }
-        
-        bool isAtApex = wasAtApex && apexBoostEnabled;
-        
-        Vector2 ropeDirection = ((Vector2)transform.position - grapplingGun.grapplePoint).normalized;
+        Vector2 ropeDirection = ((Vector2)transform.position - lastGrapplePoint).normalized;
+        Vector2 tangentialDir = new Vector2(-ropeDirection.y, ropeDirection.x);
         
         float perpendicularity = 1.0f - Mathf.Abs(Vector2.Dot(releaseVelocity.normalized, ropeDirection));
         
-        float swingQualityMultiplier = Mathf.Lerp(0.8f, 1.5f, perpendicularity);
+        float dynamicUpwardBoost = CalculateUpwardBoostAmount();
         
-        Vector2 tangentialDir = new Vector2(-ropeDirection.y, ropeDirection.x);
-        
-        float apexMultiplier = isAtApex ? 1.5f : 1.0f;
-        
-        Vector2 tangentialVelocity = Vector2.Dot(releaseVelocity, tangentialDir) * tangentialDir;
-        
-        boostedVelocity = tangentialVelocity * releaseBoostMultiplier * apexMultiplier * swingQualityMultiplier;
-        
-        boostedVelocity += releaseVelocity * 0.3f;
-        
-        boostedVelocity += Vector2.up * upwardReleaseBoost * apexMultiplier;
-        
-        if (boostedVelocity.magnitude > maxReleaseVelocity)
+        if (releaseVelocity.magnitude < 3f)
         {
-            boostedVelocity = boostedVelocity.normalized * maxReleaseVelocity;
+            float directionSign = Mathf.Sign(tangentialDir.x);
+            if (hasAppliedInput && timeSinceLastInput < 0.5f)
+            {
+                directionSign = Mathf.Sign(lastHorizontalInput);
+            }
+            releaseVelocity = new Vector2(directionSign * 5f, 0);
         }
         
-        Debug.Log($"[Boost] Perpendicularity: {perpendicularity:F2}, Swing Quality: {swingQualityMultiplier:F2}, Boosted: {boostedVelocity}");
+        bool grappleAbovePlayer = lastGrapplePoint.y > transform.position.y + 0.5f;
+        bool isPendulumSwing = grappleAbovePlayer && Mathf.Abs(lastSwingVelocity.x) > 2f;
+        if (isPendulumSwing)
+        {
+            float horizontalVelocity = lastSwingVelocity.x * 1.4f;
+            boostedVelocity = new Vector2(horizontalVelocity, dynamicUpwardBoost * 1.3f);
+            
+            rb.velocity = ClampVelocity(boostedVelocity);
+            Debug.Log($"[Pendulum Swing] Applied pendulum boost: {boostedVelocity} | Upward boost: {dynamicUpwardBoost}");
+            return;
+        }
         
-        rb.velocity = boostedVelocity;
+        bool isExactApex = wasAtApex && apexBoostEnabled;
+        bool isNearApex = wasNearApex && apexBoostEnabled;
+        bool isApexRelease = (isExactApex || isNearApex) && hasAppliedInput && timeSinceLastInput < 0.5f;
+        
+        if (isApexRelease && !hasGivenApexBoost)
+        {
+            hasGivenApexBoost = true;
+            
+            float apexSwingQualityMultiplier = Mathf.Lerp(1.2f, 2.0f, perpendicularity);
+            float skillApexMultiplier = isExactApex ? apexBoostAmount : Mathf.Lerp(1.3f, apexBoostAmount, 0.7f);
+            
+            Vector2 apexTangentialVelocity = Vector2.Dot(releaseVelocity, tangentialDir) * tangentialDir;
+            
+            boostedVelocity = apexTangentialVelocity * releaseBoostMultiplier * skillApexMultiplier * apexSwingQualityMultiplier;
+            
+            boostedVelocity += releaseVelocity * 0.3f;
+            
+            boostedVelocity += Vector2.up * dynamicUpwardBoost * (isExactApex ? 1.5f : 1.3f);
+            
+            boostedVelocity += new Vector2(Mathf.Sign(lastHorizontalInput) * (isExactApex ? 3f : 2f), 0);
+            
+            rb.velocity = ClampVelocity(boostedVelocity);
+            Debug.Log($"[Apex Input Boost] Applied {(isExactApex ? "exact" : "near")} apex boost: {boostedVelocity} | Upward boost: {dynamicUpwardBoost}");
+            return;
+        }
+                
+        Vector2 tangentialVelocity = Vector2.Dot(releaseVelocity, tangentialDir) * tangentialDir;
+        
+        float arcBoostMultiplier = Mathf.Lerp(1.2f, 1.8f, perpendicularity);
+        boostedVelocity = tangentialVelocity * arcBoostMultiplier;
+        
+        boostedVelocity += releaseVelocity * 0.25f;
+        
+        boostedVelocity += Vector2.up * dynamicUpwardBoost * 0.7f;
+        
+        bool isPassiveSwing = !hasAppliedInput || timeSinceLastInput > 0.5f;
+        if (isPassiveSwing)
+        {
+            boostedVelocity *= passiveSwingMultiplier;
+            
+            rb.velocity = ClampVelocity(boostedVelocity);
+            Debug.Log($"[Passive Swing] Applied arc boost: {boostedVelocity} | Upward boost: {dynamicUpwardBoost}");
+            return;
+        }
+        
+        else if (hasAppliedInput)
+        {
+            boostedVelocity *= standardBoostMultiplier;
+            boostedVelocity += new Vector2(Mathf.Sign(lastHorizontalInput) * 3f, 0);
+            
+            rb.velocity = ClampVelocity(boostedVelocity);
+            Debug.Log($"[Standard Input Boost] Applied arc + directional boost: {boostedVelocity} | Upward boost: {dynamicUpwardBoost}");
+            return;
+        }
+        
+        rb.velocity = ClampVelocity(releaseVelocity * 1.2f + Vector2.up * dynamicUpwardBoost * 0.5f);
+    }
+    
+    private Vector2 ClampVelocity(Vector2 velocity)
+    {
+        if (velocity.magnitude > maxReleaseVelocity)
+        {
+            return velocity.normalized * maxReleaseVelocity;
+        }
+        return velocity;
     }
     
     private void ApplySwingMomentum()

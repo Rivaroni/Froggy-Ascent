@@ -5643,7 +5643,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &527935534
 Transform:
   m_ObjectHideFlags: 0
@@ -23070,7 +23070,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: 152, y: -32}
+  m_AnchoredPosition: {x: 152, y: -31.999878}
   m_SizeDelta: {x: 160, y: 30}
   m_Pivot: {x: 1, y: 0}
 --- !u!114 &1845842975
@@ -27597,10 +27597,18 @@ MonoBehaviour:
   arcMultiplier: 2
   upwardBoost: 0.7
   useRawInput: 0
-  releaseBoostMultiplier: 1.5
-  upwardReleaseBoost: 5
+  releaseBoostMultiplier: 1.7
+  minUpwardReleaseBoost: 7
+  maxUpwardReleaseBoost: 11
   maxReleaseVelocity: 25
   apexBoostEnabled: 1
+  passiveSwingMultiplier: 1.5
+  standardBoostMultiplier: 1.5
+  verticalVelocityThreshold: 1.5
+  apexTimingWindow: 0.3
+  apexBoostAmount: 2
+  minMomentumThreshold: 5
+  maxMomentumThreshold: 20
 --- !u!1 &1971905925
 GameObject:
   m_ObjectHideFlags: 0
