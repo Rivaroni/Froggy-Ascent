@@ -416,7 +416,7 @@ MonoBehaviour:
   minLaunchSpeed: 0.65
   maxLaunchSpeed: 0.8
   minLaunchDistance: 5
-  maxLaunchDistance: 13
+  maxLaunchDistance: 11
   launchSpeedCurve:
     serializedVersion: 2
     m_Curve:

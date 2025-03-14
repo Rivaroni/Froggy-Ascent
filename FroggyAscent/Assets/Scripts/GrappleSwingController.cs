@@ -148,6 +148,8 @@ public class GrappleSwingController : MonoBehaviour
             lastSwingVelocity = rb.velocity;
             lastGrapplePoint = grapplingGun.grapplePoint;
             lastGrappleDirection = (lastGrapplePoint - (Vector2)transform.position).normalized;
+            
+            CheckForWallCollision();
         }
         else
         {
@@ -160,8 +162,6 @@ public class GrappleSwingController : MonoBehaviour
         
         if (wasSwinging && !isSwinging)
         {
-            // Debug.Log($"[Grapple Release] Current velocity before processing: {rb.velocity} | Peak momentum: {peakSwingMomentum}");
-            
             if (IsActuallySwinging())
             {
                 Debug.Log("[Grapple Release] Applying swing boost");
@@ -174,11 +174,34 @@ public class GrappleSwingController : MonoBehaviour
                 rb.velocity = preservedVelocity;
             }
             
-            // Debug.Log($"[Grapple Release] Final velocity after processing: {rb.velocity}");
-            
             hasAppliedInput = false;
             timeSinceLastInput = 0f;
             peakSwingMomentum = 0f;
+        }
+    }
+    
+    private void CheckForWallCollision()
+    {
+        RaycastHit2D hit = Physics2D.Raycast(transform.position, lastGrappleDirection, Vector2.Distance(transform.position, lastGrapplePoint) * 0.9f);
+        
+        if (hit.collider != null)
+        {
+            Vector2 surfaceNormal = hit.normal;
+            bool isVerticalWall = Mathf.Abs(surfaceNormal.x) > 0.7f;
+            bool isBottomOfPlatform = surfaceNormal.y < -0.7f;
+            
+            if (isVerticalWall && !isBottomOfPlatform)
+            {
+                if (!hasGivenApexBoost && !apexOpportunityPassed)
+                {
+                    Debug.Log("[Wall Detection] Vertical wall detected - canceling apex boost");
+                    hasGivenApexBoost = true;
+                    apexOpportunityPassed = true;
+                    reachedVerticalApex = false;
+                    wasAtApex = false;
+                    wasNearApex = false;
+                }
+            }
         }
     }
     
@@ -187,6 +210,21 @@ public class GrappleSwingController : MonoBehaviour
         Vector2 normalizedVelocity = lastSwingVelocity.normalized;
         Vector2 normalizedGrappleDir = lastGrappleDirection.normalized;
         float dotProduct = Vector2.Dot(normalizedVelocity, normalizedGrappleDir);
+        
+        RaycastHit2D hit = Physics2D.Raycast(transform.position, lastGrappleDirection, Vector2.Distance(transform.position, lastGrapplePoint) * 0.9f);
+        
+        if (hit.collider != null)
+        {
+            Vector2 surfaceNormal = hit.normal;
+            bool isVerticalWall = Mathf.Abs(surfaceNormal.x) > 0.7f;
+            bool isBottomOfPlatform = surfaceNormal.y < -0.7f;
+            
+            if (isVerticalWall && !isBottomOfPlatform)
+            {
+                Debug.Log("Vertical wall detected - no boost will be applied");
+                return false;
+            }
+        }
         
         bool hasArcMovement = Mathf.Abs(dotProduct) < 0.85f && lastSwingVelocity.magnitude > 3f;
         
@@ -223,6 +261,22 @@ public class GrappleSwingController : MonoBehaviour
     
     private void ApplyReleaseBoost()
     {
+        RaycastHit2D hit = Physics2D.Raycast(transform.position, lastGrappleDirection, Vector2.Distance(transform.position, lastGrapplePoint) * 0.9f);
+        
+        if (hit.collider != null)
+        {
+            Vector2 surfaceNormal = hit.normal;
+            bool isVerticalWall = Mathf.Abs(surfaceNormal.x) > 0.7f;
+            bool isBottomOfPlatform = surfaceNormal.y < -0.7f;
+            
+            if (isVerticalWall && !isBottomOfPlatform)
+            {
+                Debug.Log("[Wall Release] Vertical wall detected - preserving momentum only");
+                rb.velocity = lastSwingVelocity;
+                return;
+            }
+        }
+        
         Vector2 releaseVelocity = lastSwingVelocity;
         Vector2 boostedVelocity;
         
@@ -270,6 +324,21 @@ public class GrappleSwingController : MonoBehaviour
         
         if (isApexRelease)
         {
+            hit = Physics2D.Raycast(transform.position, lastGrappleDirection, Vector2.Distance(transform.position, lastGrapplePoint) * 0.9f);
+            if (hit.collider != null)
+            {
+                Vector2 surfaceNormal = hit.normal;
+                bool isVerticalWall = Mathf.Abs(surfaceNormal.x) > 0.7f;
+                bool isBottomOfPlatform = surfaceNormal.y < -0.7f;
+                
+                if (isVerticalWall && !isBottomOfPlatform)
+                {
+                    Debug.Log("[Wall Apex Prevention] Skipped apex boost because player is on a vertical wall");
+                    rb.velocity = releaseVelocity;
+                    return;
+                }
+            }
+            
             hasGivenApexBoost = true;
             
             float apexSwingQualityMultiplier = Mathf.Lerp(1.2f, 2.0f, perpendicularity);
