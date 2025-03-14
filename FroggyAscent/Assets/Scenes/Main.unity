@@ -27595,8 +27595,12 @@ MonoBehaviour:
   swingForce: 2
   maxSwingSpeed: 13
   arcMultiplier: 2
-  upwardBoost: 2
+  upwardBoost: 0.7
   useRawInput: 0
+  releaseBoostMultiplier: 1.5
+  upwardReleaseBoost: 5
+  maxReleaseVelocity: 25
+  apexBoostEnabled: 1
 --- !u!1 &1971905925
 GameObject:
   m_ObjectHideFlags: 0

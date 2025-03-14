@@ -3,16 +3,16 @@ using UnityEngine;
 public class GrappleSwingController : MonoBehaviour
 {
     [Header("Swing Momentum Settings")]
-    public float swingForce = 12f;     
-    public float maxSwingSpeed = 15f;     
-    public float arcMultiplier = 0.2f; 
+    public float swingForce = 12f;
+    public float maxSwingSpeed = 15f;
+    public float arcMultiplier = 0.2f;
     public float upwardBoost = 0.3f;
-    public bool useRawInput = false; 
+    public bool useRawInput = false;
     
     [Header("Release Boost Settings")]
     public float releaseBoostMultiplier = 1.5f;
-    public float upwardReleaseBoost = 5f; 
-    public float maxReleaseVelocity = 25f; 
+    public float upwardReleaseBoost = 5f;
+    public float maxReleaseVelocity = 25f;
     public bool apexBoostEnabled = true;
     
     private Rigidbody2D rb;
@@ -37,6 +37,7 @@ public class GrappleSwingController : MonoBehaviour
     private float verticalVelocityThreshold = 2.0f;
     private Vector2 lastGrapplePoint;
     private Vector2 lastGrappleDirection;
+    private float swingDuration = 0f;
 
     private void Update()
     {
@@ -49,10 +50,16 @@ public class GrappleSwingController : MonoBehaviour
         
         if (isSwinging)
         {
+            swingDuration += Time.deltaTime;
+            
             wasAtApex = Mathf.Abs(rb.velocity.y) < verticalVelocityThreshold;
             lastSwingVelocity = rb.velocity;
             lastGrapplePoint = grapplingGun.grapplePoint;
             lastGrappleDirection = (lastGrapplePoint - (Vector2)transform.position).normalized;
+        }
+        else
+        {
+            swingDuration = 0f;
         }
         
         if (wasSwinging && !isSwinging)
@@ -83,13 +90,18 @@ public class GrappleSwingController : MonoBehaviour
         
         bool hasArcMovement = Mathf.Abs(dotProduct) < 0.7f && lastSwingVelocity.magnitude > 7f;
         
+        bool grappleAbovePlayer = lastGrapplePoint.y > transform.position.y + 0.5f;
+        bool hasHorizontalVelocity = Mathf.Abs(lastSwingVelocity.x) > 3f;
+        bool isPendulumSwing = grappleAbovePlayer && hasHorizontalVelocity;
+        
         bool grappleBelowPlayer = lastGrapplePoint.y < transform.position.y - 0.5f;
         
-        bool isSwinging = hasArcMovement || grappleBelowPlayer;
+        bool isSwinging = hasArcMovement || grappleBelowPlayer || isPendulumSwing || swingDuration > 0.3f;
         
         Debug.Log($"[Grapple Release] Dot: {dotProduct:F2}, Velocity: {lastSwingVelocity}, " +
                  $"Magnitude: {lastSwingVelocity.magnitude:F2}, Arc Movement: {hasArcMovement}, " +
-                 $"Below: {grappleBelowPlayer}, IS_SWING: {isSwinging}");
+                 $"Below: {grappleBelowPlayer}, Above: {grappleAbovePlayer}, " +
+                 $"Horiz Vel: {hasHorizontalVelocity}, Duration: {swingDuration:F2}, IS_SWING: {isSwinging}");
         
         return isSwinging;
     }
@@ -106,11 +118,27 @@ public class GrappleSwingController : MonoBehaviour
     {
         Vector2 releaseVelocity = lastSwingVelocity;
         
+        bool grappleAbovePlayer = lastGrapplePoint.y > transform.position.y + 0.5f;
+        bool isPendulumSwing = grappleAbovePlayer && Mathf.Abs(lastSwingVelocity.x) > 3f;
+        Vector2 boostedVelocity;
+        if (isPendulumSwing)
+        {
+            float horizontalVelocity = lastSwingVelocity.x * 1.3f;
+            boostedVelocity = new Vector2(horizontalVelocity, upwardReleaseBoost * 1.3f);
+            
+            if (boostedVelocity.magnitude > maxReleaseVelocity)
+            {
+                boostedVelocity = boostedVelocity.normalized * maxReleaseVelocity;
+            }
+            
+            rb.velocity = boostedVelocity;
+            return;
+        }
+        
         bool isAtApex = wasAtApex && apexBoostEnabled;
         
         Vector2 ropeDirection = ((Vector2)transform.position - grapplingGun.grapplePoint).normalized;
         
-
         float perpendicularity = 1.0f - Mathf.Abs(Vector2.Dot(releaseVelocity.normalized, ropeDirection));
         
         float swingQualityMultiplier = Mathf.Lerp(0.8f, 1.5f, perpendicularity);
@@ -121,7 +149,7 @@ public class GrappleSwingController : MonoBehaviour
         
         Vector2 tangentialVelocity = Vector2.Dot(releaseVelocity, tangentialDir) * tangentialDir;
         
-        Vector2 boostedVelocity = tangentialVelocity * releaseBoostMultiplier * apexMultiplier * swingQualityMultiplier;
+        boostedVelocity = tangentialVelocity * releaseBoostMultiplier * apexMultiplier * swingQualityMultiplier;
         
         boostedVelocity += releaseVelocity * 0.3f;
         
@@ -165,7 +193,7 @@ public class GrappleSwingController : MonoBehaviour
         {
             perpendicularDir = new Vector2(-dirToGrapplePoint.y, dirToGrapplePoint.x);
         }
-        else 
+        else
         {
             perpendicularDir = new Vector2(dirToGrapplePoint.y, -dirToGrapplePoint.x);
         }
@@ -181,7 +209,7 @@ public class GrappleSwingController : MonoBehaviour
         
         float adjustedForce = swingForce * (1f - speedRatio) * (1f + heightMultiplier);
         
-        Vector2 upwardForce = Vector2.up * adjustedForce * 0.2f;
+        Vector2 upwardForce = Vector2.up * adjustedForce * upwardBoost;
         
         rb.AddForce(perpendicularDir * adjustedForce, ForceMode2D.Force);
         rb.AddForce(upwardForce, ForceMode2D.Force);
