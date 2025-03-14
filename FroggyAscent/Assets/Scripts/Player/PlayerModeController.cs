@@ -19,6 +19,9 @@ public class PlayerModeController : MonoBehaviour
     public Color normalBGColor;
     public Color grappleBGColor;
 
+    public GameObject jumpModeIcon;
+    public GameObject grappleModeIcon;
+
     private void Awake()
     {
         jumpController = GetComponent<PlayerJumpController>();
@@ -49,6 +52,8 @@ public class PlayerModeController : MonoBehaviour
         if (currentMode == PlayerMode.Jump)
         {
             currentMode = PlayerMode.Grapple;
+            grappleModeIcon.SetActive(false);
+            jumpModeIcon.SetActive(true);
             backgroundImage.color = grappleBGColor;
             int direction = jumpController.GetDirection();
             grappleController.SetDirection(direction);
@@ -60,6 +65,8 @@ public class PlayerModeController : MonoBehaviour
         else
         {
             currentMode = PlayerMode.Jump;
+            jumpModeIcon.SetActive(false);
+            grappleModeIcon.SetActive(true);
             backgroundImage.color = normalBGColor;
             
             int direction = grappleController.GetDirection();
