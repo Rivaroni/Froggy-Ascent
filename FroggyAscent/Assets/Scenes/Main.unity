@@ -33277,8 +33277,9 @@ MonoBehaviour:
   grapplingGun: {fileID: 88406386}
   m_lineRenderer: {fileID: 2101761075}
   tongueTexture: {fileID: 2800000, guid: 924f708e9f26a479b99bb6f3fdb1ebb0, type: 3}
-  pixelSize: 0.4
-  percision: 15
+  pixelSize: 0.6
+  endSpritePrefab: {fileID: 8913714621371845931, guid: e1ea84b52e31249d8b29313cc6724860, type: 3}
+  percision: 13
   straightenLineSpeed: 10
   ropeAnimationCurve:
     serializedVersion: 2
@@ -33426,7 +33427,7 @@ LineRenderer:
   m_LightmapParameters: {fileID: 0}
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 1
+  m_SortingOrder: 10
   m_Positions:
   - {x: 0, y: 0, z: 0}
   - {x: 0, y: 0, z: 1}

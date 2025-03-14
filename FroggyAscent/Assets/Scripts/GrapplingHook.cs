@@ -11,6 +11,10 @@ public class GrapplingHook : MonoBehaviour
     [Header("Visual Settings")]
     public Texture2D tongueTexture;
     public float pixelSize = 0.1f;
+    
+    [Header("End Sprite")]
+    public GameObject endSpritePrefab;
+    private GameObject endSpriteInstance;
 
     [Header("General Settings:")]
     [SerializeField] private int percision = 40;
@@ -34,22 +38,23 @@ public class GrapplingHook : MonoBehaviour
 
     private void Start()
     {
-
         SetupTongueRenderer();
+        
+        if (endSpritePrefab != null && endSpriteInstance == null)
+        {
+            endSpriteInstance = Instantiate(endSpritePrefab, transform);
+            endSpriteInstance.SetActive(false);
+        }
     }
 
     private void SetupTongueRenderer()
     {
         if (m_lineRenderer != null)
         {
-
             m_lineRenderer.startWidth = 0.32f;
             m_lineRenderer.endWidth = 0.32f;
-
             m_lineRenderer.textureMode = LineTextureMode.Stretch;
-
             m_lineRenderer.material.mainTextureScale = new Vector2(1f, 1f);
-
             m_lineRenderer.startColor = Color.white;
             m_lineRenderer.endColor = Color.white;
         }
@@ -71,12 +76,18 @@ public class GrapplingHook : MonoBehaviour
 
         LinePointsToFirePoint();
         m_lineRenderer.enabled = true;
+        
+        if (endSpriteInstance != null)
+            endSpriteInstance.SetActive(true);
     }
 
     private void OnDisable()
     {
         m_lineRenderer.enabled = false;
         isGrappling = false;
+        
+        if (endSpriteInstance != null)
+            endSpriteInstance.SetActive(false);
     }
 
     private void LinePointsToFirePoint()
@@ -102,6 +113,24 @@ public class GrapplingHook : MonoBehaviour
         }
 
         DrawRope();
+        UpdateEndSprite();
+    }
+    
+    private void UpdateEndSprite()
+    {
+        if (endSpriteInstance != null)
+        {
+            endSpriteInstance.SetActive(m_lineRenderer.enabled);
+            
+            if (strightLine)
+            {
+                endSpriteInstance.transform.position = grapplingGun.grapplePoint;
+            }
+            else
+            {
+                endSpriteInstance.transform.position = m_lineRenderer.GetPosition(percision - 1);
+            }
+        }
     }
 
     void DrawRope()
