@@ -14,6 +14,7 @@ public class GrappleSwingController : MonoBehaviour
     public float upwardReleaseBoost = 5f;
     public float maxReleaseVelocity = 25f;
     public bool apexBoostEnabled = true;
+    public float passiveSwingMultiplier = 1.2f;
     
     private Rigidbody2D rb;
     private PlayerGrappleController grappleController;
@@ -22,6 +23,8 @@ public class GrappleSwingController : MonoBehaviour
     
     private bool isSwinging = false;
     private Vector2 swingDirection = Vector2.zero;
+    private bool hasAppliedInput = false;
+    private float timeSinceLastInput = 0f;
     
     private void Awake()
     {
@@ -43,6 +46,20 @@ public class GrappleSwingController : MonoBehaviour
     {
         bool isGrappling = grappleController.GetCurrentState() == PlayerGrappleController.GrappleState.Connected ||
                          grappleController.GetCurrentState() == PlayerGrappleController.GrappleState.Pulling;
+        
+        float horizontalInput = useRawInput ? 
+            Input.GetAxisRaw("Horizontal") : 
+            (movementController != null ? movementController.GetHorizontalInput() : Input.GetAxisRaw("Horizontal"));
+            
+        if (Mathf.Abs(horizontalInput) > 0.1f)
+        {
+            hasAppliedInput = true;
+            timeSinceLastInput = 0f;
+        }
+        else if (hasAppliedInput)
+        {
+            timeSinceLastInput += Time.deltaTime;
+        }
         
         wasSwinging = isSwinging;
         
@@ -79,6 +96,9 @@ public class GrappleSwingController : MonoBehaviour
             }
             
             Debug.Log($"[Grapple Release] Final velocity after processing: {rb.velocity}");
+            
+            hasAppliedInput = false;
+            timeSinceLastInput = 0f;
         }
     }
     
@@ -88,7 +108,7 @@ public class GrappleSwingController : MonoBehaviour
         Vector2 normalizedGrappleDir = lastGrappleDirection.normalized;
         float dotProduct = Vector2.Dot(normalizedVelocity, normalizedGrappleDir);
         
-        bool hasArcMovement = Mathf.Abs(dotProduct) < 0.7f && lastSwingVelocity.magnitude > 7f;
+        bool hasArcMovement = Mathf.Abs(dotProduct) < 0.7f && lastSwingVelocity.magnitude > 5f;
         
         bool grappleAbovePlayer = lastGrapplePoint.y > transform.position.y + 0.5f;
         bool hasHorizontalVelocity = Mathf.Abs(lastSwingVelocity.x) > 3f;
@@ -117,10 +137,27 @@ public class GrappleSwingController : MonoBehaviour
     private void ApplyReleaseBoost()
     {
         Vector2 releaseVelocity = lastSwingVelocity;
+        Vector2 boostedVelocity;
+        bool isPassiveSwing = !hasAppliedInput || timeSinceLastInput > 0.5f;
+        
+        if (isPassiveSwing && releaseVelocity.magnitude > 3f)
+        {
+            boostedVelocity = releaseVelocity * passiveSwingMultiplier;
+            boostedVelocity += Vector2.up * upwardReleaseBoost * 0.5f;
+            
+            if (boostedVelocity.magnitude > maxReleaseVelocity)
+            {
+                boostedVelocity = boostedVelocity.normalized * maxReleaseVelocity;
+            }
+            
+            rb.velocity = boostedVelocity;
+            Debug.Log($"[Passive Swing] Applied momentum preservation: {boostedVelocity}");
+            return;
+        }
         
         bool grappleAbovePlayer = lastGrapplePoint.y > transform.position.y + 0.5f;
         bool isPendulumSwing = grappleAbovePlayer && Mathf.Abs(lastSwingVelocity.x) > 3f;
-        Vector2 boostedVelocity;
+       
         if (isPendulumSwing)
         {
             float horizontalVelocity = lastSwingVelocity.x * 1.3f;
