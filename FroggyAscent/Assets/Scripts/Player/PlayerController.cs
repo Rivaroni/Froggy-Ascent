@@ -64,8 +64,7 @@ public class PlayerController : MonoBehaviour
 
     private void FixedUpdate()
     {
-        if (isGrappling)
-            return;
+
 
         if (jumpController.IsJumpPending())
         {
