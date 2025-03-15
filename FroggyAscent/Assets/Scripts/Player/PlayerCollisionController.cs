@@ -389,7 +389,10 @@ public class PlayerCollisionController : MonoBehaviour
             movementController.SetOnSlope(false);
         }
         
-        jumpController.CancelJumpCharge();
+        if(!isGrounded)
+        {
+            jumpController.CancelJumpCharge();
+        }
     }
     
     public bool IsGrounded() { return isGrounded; }
