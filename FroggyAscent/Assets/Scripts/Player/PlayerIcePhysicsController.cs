@@ -7,14 +7,27 @@ public class PlayerIcePhysicsController : MonoBehaviour
     public float iceDeceleration = 0.2f;
     public float minIceDeceleration = 0.5f;
     public float maxIceDeceleration = 5f;
-    public float maxIceSpeed = 12f;
+    public float maxIceSpeed = 12f;  // This will now be a true max speed cap
     public float iceTurnControl = 0.3f;
     public float chargingDeceleration = 0.45f;
+    
+    [Header("Direction Change Settings")]
+    [Range(0f, 1f)]
+    public float directionChangeDamping = 0.5f;  // How much to slow down when changing directions
+    public float directionChangeCooldown = 0.3f;  // How long to apply damping after direction change
+    
+    // New setting to control initial momentum retention
+    [Range(0f, 1f)]
+    public float initialMomentumRetention = 0.7f;
 
     private bool isOnIce = false;
     private bool wasOnIce = false;
     private bool justLandedOnIce = false;
     private Vector2 iceVelocity = Vector2.zero;
+    
+    // Track previous input for detecting direction changes
+    private float prevInputDirection = 0f;
+    private float directionChangeTime = 0f;
 
     private Rigidbody2D rb;
     private PlayerMovementController movementController;
@@ -42,14 +55,23 @@ public class PlayerIcePhysicsController : MonoBehaviour
         wasOnIce = isOnIce;
     }
 
-
     public void SetOnIce(bool onIce, bool justLanded = true)
     {
         if (onIce && !isOnIce)
         {
+            // Store current velocity but cap it to prevent unexpected boosts
             iceVelocity = rb.velocity;
-            float initialMomentum = Mathf.Abs(rb.velocity.x);
-            maxIceSpeed = Mathf.Max(maxIceSpeed, initialMomentum * 1.2f);
+            
+            // Cap the initial velocity to maxIceSpeed instead of increasing the max speed
+            if (Mathf.Abs(iceVelocity.x) > maxIceSpeed)
+            {
+                iceVelocity.x = Mathf.Sign(iceVelocity.x) * maxIceSpeed * initialMomentumRetention;
+            }
+            
+            // Make sure we have no direction change history when first landing on ice
+            prevInputDirection = 0f;
+            directionChangeTime = 0f;
+            
             justLandedOnIce = justLanded;
         }
 
@@ -70,17 +92,63 @@ public class PlayerIcePhysicsController : MonoBehaviour
     {
         iceVelocity = Vector2.zero;
         justLandedOnIce = false;
+        prevInputDirection = 0f;
+        directionChangeTime = 0f;
     }
 
     private void HandleIcePhysics()
     {
         float moveInput = movementController.GetHorizontalInput();
-
-        if (!wasOnIce)
+        float currentInputDirection = Mathf.Sign(moveInput);
+        
+        // First-frame handling: if this is the very first frame on ice,
+        // we need special handling to avoid unwanted boosts
+        bool isFirstFrame = !wasOnIce;
+        if (isFirstFrame)
         {
+            // Initialize ice velocity when first touching ice
             iceVelocity = rb.velocity;
-            float initialMomentum = Mathf.Abs(rb.velocity.x);
-            maxIceSpeed = Mathf.Max(maxIceSpeed, initialMomentum * 1.2f);
+            
+            // Cap initial velocity here to be safe
+            if (Mathf.Abs(iceVelocity.x) > maxIceSpeed)
+            {
+                iceVelocity.x = Mathf.Sign(iceVelocity.x) * maxIceSpeed * initialMomentumRetention;
+            }
+            
+            // Important: handle landing with directional input already pressed
+            if (Mathf.Abs(moveInput) > 0.1f)
+            {
+                // If landing on ice while already pressing a direction,
+                // don't allow immediate acceleration
+                prevInputDirection = currentInputDirection;
+                directionChangeTime = directionChangeCooldown * 0.5f;
+            }
+            
+            // Skip the rest of the processing for this first frame
+            iceVelocity.y = rb.velocity.y;
+            rb.velocity = iceVelocity;
+            return;
+        }
+        
+        // Check for direction change
+        if (currentInputDirection != 0 && prevInputDirection != 0 && 
+            currentInputDirection != prevInputDirection && Mathf.Abs(moveInput) > 0.1f)
+        {
+            // When changing direction, damp the velocity and start cooldown
+            iceVelocity.x *= directionChangeDamping;
+            directionChangeTime = directionChangeCooldown;
+        }
+        
+        // Decrement direction change timer
+        if (directionChangeTime > 0)
+        {
+            directionChangeTime -= Time.fixedDeltaTime;
+        }
+        
+        // Save current input direction for next frame
+        if (Mathf.Abs(moveInput) > 0.1f)
+        {
+            prevInputDirection = currentInputDirection;
         }
 
         if (jumpController.IsChargingJump())
@@ -99,12 +167,19 @@ public class PlayerIcePhysicsController : MonoBehaviour
 
                 float currentSpeedRatio = Mathf.Abs(iceVelocity.x) / maxIceSpeed;
                 float dynamicAcceleration = iceAcceleration * (1f - Mathf.Clamp01(currentSpeedRatio * 0.5f));
+                
+                // Apply reduced acceleration during direction change cooldown
                 float acceleration = moveInput * dynamicAcceleration * Time.fixedDeltaTime;
+                if (directionChangeTime > 0)
+                {
+                    // Reduce acceleration after direction change to prevent boost
+                    acceleration *= 0.5f;
+                }
 
                 if (Mathf.Sign(moveInput) != Mathf.Sign(iceVelocity.x))
                 {
-                    float speedBasedTurnControl = iceTurnControl / (1f + Mathf.Abs(iceVelocity.x) * 0.2f);
-                    acceleration *= speedBasedTurnControl;
+                    // Apply consistent turn control regardless of speed
+                    acceleration *= iceTurnControl;
                 }
 
                 iceVelocity.x += acceleration;
@@ -128,6 +203,7 @@ public class PlayerIcePhysicsController : MonoBehaviour
             }
         }
 
+        // Always clamp to maintain proper speed limits
         iceVelocity.x = Mathf.Clamp(iceVelocity.x, -maxIceSpeed, maxIceSpeed);
         iceVelocity.y = rb.velocity.y;
 
@@ -145,5 +221,7 @@ public class PlayerIcePhysicsController : MonoBehaviour
         wasOnIce = false;
         justLandedOnIce = false;
         iceVelocity = Vector2.zero;
+        prevInputDirection = 0f;
+        directionChangeTime = 0f;
     }
 }
