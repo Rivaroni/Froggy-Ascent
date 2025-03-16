@@ -101,8 +101,7 @@ public class PlayerIcePhysicsController : MonoBehaviour
         float moveInput = movementController.GetHorizontalInput();
         float currentInputDirection = Mathf.Sign(moveInput);
         
-        // First-frame handling: if this is the very first frame on ice,
-        // we need special handling to avoid unwanted boosts
+        // First-frame handling: if this is the very first frame on ice
         bool isFirstFrame = !wasOnIce;
         if (isFirstFrame)
         {
@@ -116,7 +115,8 @@ public class PlayerIcePhysicsController : MonoBehaviour
             }
             
             // Important: handle landing with directional input already pressed
-            if (Mathf.Abs(moveInput) > 0.1f)
+            // But DON'T apply this logic if we're charging a jump
+            if (Mathf.Abs(moveInput) > 0.1f && !jumpController.IsChargingJump())
             {
                 // If landing on ice while already pressing a direction,
                 // don't allow immediate acceleration
@@ -124,10 +124,8 @@ public class PlayerIcePhysicsController : MonoBehaviour
                 directionChangeTime = directionChangeCooldown * 0.5f;
             }
             
-            // Skip the rest of the processing for this first frame
-            iceVelocity.y = rb.velocity.y;
-            rb.velocity = iceVelocity;
-            return;
+            // We no longer return early on the first frame to ensure all physics are applied
+            // even when pressing jump immediately on ice
         }
         
         // Check for direction change
