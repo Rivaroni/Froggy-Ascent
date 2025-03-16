@@ -34,6 +34,11 @@ public class GrapplingGun : MonoBehaviour
     [SerializeField] private Color grapplePointColor = new Color(1f, 0.5f, 0f, 0.5f);
     [SerializeField] private bool showGrapplePoint = true;
 
+    [Header("Camera Bounds Settings:")]
+    [SerializeField] private bool respectCameraBounds = true;
+    [SerializeField] private float leftBoundOffset = 0f;
+    [SerializeField] private float rightBoundOffset = 0f;
+
     private enum LaunchType
     {
         Transform_Launch,
@@ -75,12 +80,31 @@ public class GrapplingGun : MonoBehaviour
     private bool distanceChanged = false;
     private float lastDistanceEnforceTime = 0f;
 
+    // Camera bounds reference
+    private CameraManager cameraManager;
+    private float leftWorldBound;
+    private float rightWorldBound;
+
     private void Start()
     {
         grappleRope.enabled = false;
         m_springJoint2D.enabled = false;
         currentLaunchSpeed = launchSpeed;
         previousMinimumDistance = minimumPlayerDistance;
+
+        // Find the camera manager
+        cameraManager = FindObjectOfType<CameraManager>();
+        if (cameraManager != null)
+        {
+            // Get world bounds from camera manager
+            leftWorldBound = cameraManager.GetLeftWorldBound() + leftBoundOffset;
+            rightWorldBound = cameraManager.GetRightWorldBound() - rightBoundOffset;
+        }
+        else
+        {
+            Debug.LogWarning("CameraManager not found! Camera bounds will not be enforced.");
+            respectCameraBounds = false;
+        }
     }
 
     private void Update()
@@ -236,14 +260,24 @@ public class GrapplingGun : MonoBehaviour
             }
             else
             {
-                validGrapple = true;
-                grapplePoint = hit.point;
-                
-                if (hitObject.CompareTag("MovingPlatform"))
+                // Check if hit point is within camera horizontal bounds
+                if (respectCameraBounds && !IsPointWithinCameraBounds(hit.point))
                 {
-                    isAttachedToMovingPlatform = true;
-                    attachedPlatform = hitObject.transform;
-                    localAttachPoint = attachedPlatform.InverseTransformPoint(hit.point);
+                    Debug.Log("Grapple point outside camera bounds");
+                    grapplePoint = hit.point; // We still set the point for visual feedback
+                    validGrapple = false;
+                }
+                else
+                {
+                    validGrapple = true;
+                    grapplePoint = hit.point;
+                    
+                    if (hitObject.CompareTag("MovingPlatform"))
+                    {
+                        isAttachedToMovingPlatform = true;
+                        attachedPlatform = hitObject.transform;
+                        localAttachPoint = attachedPlatform.InverseTransformPoint(hit.point);
+                    }
                 }
             }
         }
@@ -267,6 +301,21 @@ public class GrapplingGun : MonoBehaviour
         }
     }
 
+    // Check if a point is within the camera's horizontal bounds
+    private bool IsPointWithinCameraBounds(Vector2 point)
+    {
+        // If camera manager not found or bounds respect is turned off, return true
+        if (!respectCameraBounds || cameraManager == null)
+            return true;
+
+        // Update bounds in case they've changed
+        leftWorldBound = cameraManager.GetLeftWorldBound() + leftBoundOffset;
+        rightWorldBound = cameraManager.GetRightWorldBound() - rightBoundOffset;
+
+        // Check if point is within horizontal bounds
+        return point.x >= leftWorldBound && point.x <= rightWorldBound;
+    }
+
     private void CalculateLaunchSpeed(float distance)
     {
         // Clamp the distance between min and max launch distance
@@ -285,7 +334,23 @@ public class GrapplingGun : MonoBehaviour
     private void SetInvalidGrapple(Vector2 direction)
     {
         validGrapple = false;
-        grapplePoint = (Vector2)firePoint.position + direction * maxDistnace;
+        
+        // For visual feedback, clamp the invalid grapple point to camera bounds if enabled
+        if (respectCameraBounds && cameraManager != null)
+        {
+            Vector2 potentialPoint = (Vector2)firePoint.position + direction * maxDistnace;
+            
+            // Clamp the point horizontally to camera bounds
+            potentialPoint.x = Mathf.Clamp(potentialPoint.x, 
+                                           cameraManager.GetLeftWorldBound() + leftBoundOffset,
+                                           cameraManager.GetRightWorldBound() - rightBoundOffset);
+            
+            grapplePoint = potentialPoint;
+        }
+        else
+        {
+            grapplePoint = (Vector2)firePoint.position + direction * maxDistnace;
+        }
     }
 
     public void Grapple()
@@ -441,6 +506,19 @@ public class GrapplingGun : MonoBehaviour
         {
             Gizmos.color = Color.red;
             Gizmos.DrawWireSphere(grapplePoint, 0.2f);
+        }
+
+        // Draw camera bounds if enabled
+        if (respectCameraBounds && cameraManager != null)
+        {
+            float leftBound = cameraManager.GetLeftWorldBound() + leftBoundOffset;
+            float rightBound = cameraManager.GetRightWorldBound() - rightBoundOffset;
+            float yMin = transform.position.y - 10f;
+            float yMax = transform.position.y + 10f;
+
+            Gizmos.color = Color.cyan;
+            Gizmos.DrawLine(new Vector3(leftBound, yMin, 0), new Vector3(leftBound, yMax, 0));
+            Gizmos.DrawLine(new Vector3(rightBound, yMin, 0), new Vector3(rightBound, yMax, 0));
         }
     }
     

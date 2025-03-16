@@ -106,6 +106,38 @@ public class CameraManager : MonoBehaviour
         }
     }
 
+    // Public methods to access the world bounds for the grappling system
+    public float GetLeftWorldBound()
+    {
+        return leftWorldBound;
+    }
+
+    public float GetRightWorldBound()
+    {
+        return rightWorldBound;
+    }
+
+    // Get the current camera viewport boundaries in world space
+    public Bounds GetCameraViewBounds()
+    {
+        if (mainCam == null)
+            mainCam = Camera.main;
+            
+        if (mainCam == null)
+            return new Bounds(Vector3.zero, Vector3.one);
+            
+        float height = 2f * mainCam.orthographicSize;
+        float width = height * mainCam.aspect;
+        
+        Vector3 center = mainCam.transform.position;
+        
+        // Account for UI bottom padding
+        center.y += uiBottomPadding / 2f;
+        height -= uiBottomPadding;
+        
+        return new Bounds(center, new Vector3(width, height, 1f));
+    }
+
     #if UNITY_EDITOR
     private void DrawDebugBounds(float topBoundary, float bottomBoundary)
     {
