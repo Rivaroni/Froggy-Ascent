@@ -23,6 +23,12 @@ public class PlayerGrappleController : MonoBehaviour
     public float aimLineLength = 15f;
     public SpriteRenderer firePointSprite;
 
+    [Header("Release Settings")]
+    public float minBounce = 0.4f;
+    public float maxBounce = 1.0f;
+    public float horizontalReleaseMultiplier = 1.5f;
+    public float maxVelocityForBounceCalc = 15f;
+
     private GrappleState currentState = GrappleState.Idle;
     private float currentAngle = 0f;
     private float chargeAmount = 0f;
@@ -452,76 +458,97 @@ public class PlayerGrappleController : MonoBehaviour
         currentState = GrappleState.Pulling;
     }
 
-    public void ReleaseGrapple()
-    {
-        if (currentState != GrappleState.Pulling && currentState != GrappleState.Connected)
-            return;
+public void ReleaseGrapple()
+{
+    if (currentState != GrappleState.Pulling && currentState != GrappleState.Connected)
+        return;
 
-        if (transform.parent != null && transform.parent.CompareTag("MovingPlatform"))
-        {
-            transform.parent = null;
-        }
+    if (transform.parent != null && transform.parent.CompareTag("MovingPlatform"))
+    {
+        transform.parent = null;
+    }
 
         Vector2 releaseVelocity = Vector2.zero;
         if (grapplingGun && grapplingGun.m_rigidbody)
         {
             releaseVelocity = grapplingGun.m_rigidbody.velocity;
+            
+            // Apply horizontal multiplier to the release velocity
+            releaseVelocity.x *= horizontalReleaseMultiplier;
+            
+            // Apply the modified velocity
+            grapplingGun.m_rigidbody.velocity = releaseVelocity;
+            
+//            Debug.Log($"Grapple Release: Original velocity: {grapplingGun.m_rigidbody.velocity}, Modified horizontal: {releaseVelocity.x}");
         }
 
-        if (Mathf.Abs(releaseVelocity.x) > 0.5f)
+        // Always apply bounce material when releasing from grapple
+        PlayerCollisionController collisionController = GetComponent<PlayerCollisionController>();
+        if (collisionController != null)
         {
-            int velocityDirection = releaseVelocity.x > 0 ? 1 : -1;
+            // Calculate bounce value based on velocity magnitude
+            float velocityMagnitude = releaseVelocity.magnitude;
+            float bounceValue = Mathf.Lerp(minBounce, maxBounce, 
+                               Mathf.Clamp01(velocityMagnitude / maxVelocityForBounceCalc));
+            
+            collisionController.SetBounciness(bounceValue);
+            collisionController.SwitchToBounceMaterial();
+            
+          //  Debug.Log($"Grapple Release: Applied bounce of {bounceValue} with velocity {velocityMagnitude}");
+        }
 
+    // Handle direction flipping based on release velocity
+    if (Mathf.Abs(releaseVelocity.x) > 0.5f)
+    {
+        int velocityDirection = releaseVelocity.x > 0 ? 1 : -1;
 
-            if (direction != velocityDirection)
+        if (direction != velocityDirection)
+        {
+            direction = velocityDirection;
+
+            Vector3 newScale = transform.localScale;
+            newScale.x = Mathf.Abs(newScale.x) * direction;
+            transform.localScale = newScale;
+
+            PlayerController playerController = GetComponent<PlayerController>();
+            if (playerController != null)
             {
-                direction = velocityDirection;
-
-                Vector3 newScale = transform.localScale;
-                newScale.x = Mathf.Abs(newScale.x) * direction;
-                transform.localScale = newScale;
-
-                PlayerController playerController = GetComponent<PlayerController>();
-                if (playerController != null)
+                if (playerController.canvasTransform != null)
                 {
-
-                    if (playerController.canvasTransform != null)
-                    {
-                        playerController.canvasTransform.localScale = new Vector3(
-                            -transform.localScale.x,
-                            playerController.canvasTransform.localScale.y,
-                            playerController.canvasTransform.localScale.z);
-                    }
-                }
-
-                PlayerJumpController jumpController = GetComponent<PlayerJumpController>();
-                if (jumpController != null)
-                {
-                    jumpController.SetDirection(direction);
+                    playerController.canvasTransform.localScale = new Vector3(
+                        -transform.localScale.x,
+                        playerController.canvasTransform.localScale.y,
+                        playerController.canvasTransform.localScale.z);
                 }
             }
+
+            PlayerJumpController jumpController = GetComponent<PlayerJumpController>();
+            if (jumpController != null)
+            {
+                jumpController.SetDirection(direction);
+            }
         }
-
-        if (grapplingGun)
-        {
-            grapplingGun.grappleRope.enabled = false;
-            grapplingGun.m_springJoint2D.enabled = false;
-
-            if (grapplingGun.m_rigidbody)
-                grapplingGun.m_rigidbody.gravityScale = 4f;
-        }
-
-        if (animationController != null)
-        {
-            animationController.SetTongueUp(false);
-            animationController.SetTongue(false);
-        }
-
-        currentState = GrappleState.Idle;
-
-        if (firePointSprite != null)
-            firePointSprite.enabled = false;
     }
+
+    if (grapplingGun)
+    {
+        grapplingGun.ReleaseGrapple();
+
+        if (grapplingGun.m_rigidbody)
+            grapplingGun.m_rigidbody.gravityScale = 4f;
+    }
+
+    if (animationController != null)
+    {
+        animationController.SetTongueUp(false);
+        animationController.SetTongue(false);
+    }
+
+    currentState = GrappleState.Idle;
+
+    if (firePointSprite != null)
+        firePointSprite.enabled = false;
+}
 
     public void CancelGrappleCharge()
     {

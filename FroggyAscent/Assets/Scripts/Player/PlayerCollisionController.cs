@@ -281,66 +281,93 @@ public class PlayerCollisionController : MonoBehaviour
         }
     }
     
-    // Modified collision enter to better handle edge cases
     private void OnCollisionEnter2D(Collision2D collision)
+{
+    if (collision.gameObject.CompareTag("Slippery"))
     {
-        if (collision.gameObject.CompareTag("Slippery"))
-        {
-            isOnIce = true;
-            movementController.SetOnIce(true);
-            
-            PlayerIcePhysicsController iceController = GetComponent<PlayerIcePhysicsController>();
-            if (iceController != null)
-            {
-                iceController.SetOnIce(true, true);
-            }
-        }
+        isOnIce = true;
+        movementController.SetOnIce(true);
         
-        if (collision.gameObject.CompareTag("MovingPlatform"))
+        PlayerIcePhysicsController iceController = GetComponent<PlayerIcePhysicsController>();
+        if (iceController != null)
         {
-            transform.parent = collision.transform;
-        }
-        
-        if (collision.gameObject.CompareTag("Slope"))
-        {
-            jumpController.CancelJumpCharge();
-        }
-        
-        // Check for landing with downward velocity
-        bool isLanding = rb.velocity.y < landingVelocityThreshold;
-        
-        animationController.SetHit(true);
-        animationController.SetWalking(false);
-
-        if (((1 << collision.gameObject.layer) & groundLayer) != 0)
-        {
-            // Check collision normals for edge hits
-            bool hasUpwardNormal = false;
-            foreach (ContactPoint2D contact in collision.contacts)
-            {
-                if (Vector2.Dot(contact.normal, Vector2.up) > 0.7f)
-                {
-                    hasUpwardNormal = true;
-                    break;
-                }
-            }
-            
-            // If landing on ground layer and not on ice
-            if (!isOnIce && (hasUpwardNormal || isLanding))
-            {
-                SwitchToNormalMaterial(true);
-                animationController.SetHit(false);
-                
-                // If it's an edge landing, start grace period
-                if (isLanding && CheckIfNearEdge())
-                {
-                    edgeGraceTimer = edgeLandingGracePeriod;
-                }
-                
-                return;
-            }
+            iceController.SetOnIce(true, true);
         }
     }
+    
+    if (collision.gameObject.CompareTag("MovingPlatform"))
+    {
+        transform.parent = collision.transform;
+    }
+    
+    if (collision.gameObject.CompareTag("Slope"))
+    {
+        jumpController.CancelJumpCharge();
+    }
+    
+    // Check for landing with downward velocity
+    bool isLanding = rb.velocity.y < landingVelocityThreshold;
+    
+    // Always set hit animation first
+    animationController.SetHit(true);
+    animationController.SetWalking(false);
+
+    // Debug collision
+    //Debug.Log($"Collision with {collision.gameObject.name}, velocity: {rb.velocity}, material: {playerCollider.sharedMaterial?.name ?? "none"}");
+
+    if (((1 << collision.gameObject.layer) & groundLayer) != 0)
+    {
+        // Determine if this is a wall collision or floor collision
+        bool isWallCollision = false;
+        bool isFloorCollision = false;
+        
+        foreach (ContactPoint2D contact in collision.contacts)
+        {
+            float upDot = Vector2.Dot(contact.normal, Vector2.up);
+            float sideDot = Vector2.Dot(contact.normal, Vector2.right);
+            
+            if (Mathf.Abs(upDot) < 0.3f && Mathf.Abs(sideDot) > 0.7f)
+            {
+                isWallCollision = true;
+                Debug.Log("Wall collision detected");
+            }
+            
+            if (upDot > 0.7f)
+            {
+                isFloorCollision = true;
+             //   Debug.Log("Floor collision detected");
+            }
+        }
+        
+        // Check if we're colliding with a grappling momentum
+        PlayerGrappleController grappleController = GetComponent<PlayerGrappleController>();
+        bool justReleasedGrapple = grappleController != null && rb.velocity.magnitude > 8f;
+        
+        // For wall collisions or just after grapple release, keep the hit animation
+        if (isWallCollision || justReleasedGrapple)
+        {
+            //Debug.Log("Keeping hit animation for wall or post-grapple collision");
+            // Keep hit animation on and ensure bounce material is applied
+            SwitchToBounceMaterial();
+            return;
+        }
+        
+        // Only reset hit animation for floor collisions when not bouncing
+        if (isFloorCollision && !isOnIce && playerCollider.sharedMaterial != bounceMat)
+        {
+            SwitchToNormalMaterial(true);
+            animationController.SetHit(false);
+            
+            // If it's an edge landing, start grace period
+            if (isLanding && CheckIfNearEdge())
+            {
+                edgeGraceTimer = edgeLandingGracePeriod;
+            }
+            
+            return;
+        }
+    }
+}
     
     private void OnCollisionStay2D(Collision2D collision)
     {

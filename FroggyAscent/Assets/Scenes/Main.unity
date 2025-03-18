@@ -29094,7 +29094,7 @@ MonoBehaviour:
   horizontalJumpMultiplier: 1.6
   baseHorizontalVelocity: 6
   minBounce: 0.25
-  maxBounce: 0.6
+  maxBounce: 0.62
   inputBufferDuration: 0.2
 --- !u!114 &1944464483
 MonoBehaviour:
@@ -29259,6 +29259,10 @@ MonoBehaviour:
   aimLinePoints: 20
   aimLineLength: 5
   firePointSprite: {fileID: 944720187}
+  minBounce: 1
+  maxBounce: 1
+  horizontalReleaseMultiplier: 1
+  maxVelocityForBounceCalc: 15
 --- !u!114 &1944464491
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -29291,7 +29295,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2f71851e049af490a8ee466103fccc91, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  swingForce: 5
+  swingForce: 6
   maxSwingSpeed: 15
   upwardBoost: 1
   useRawInput: 0
