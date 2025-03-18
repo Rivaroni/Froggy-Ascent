@@ -10,7 +10,6 @@ public class GrapplingHook : MonoBehaviour
 
     [Header("Visual Settings")]
     public Texture2D tongueTexture;
-    public float pixelSize = 0.1f;
     
     [Header("End Sprite")]
     public GameObject endSpritePrefab;
@@ -51,8 +50,8 @@ public class GrapplingHook : MonoBehaviour
     {
         if (m_lineRenderer != null)
         {
-            m_lineRenderer.startWidth = 0.45f;
-            m_lineRenderer.endWidth = 0.45f;
+            m_lineRenderer.startWidth = 0.5f;
+            m_lineRenderer.endWidth = 0.5f;
             m_lineRenderer.textureMode = LineTextureMode.Stretch;
             m_lineRenderer.material.mainTextureScale = new Vector2(1f, 1f);
             m_lineRenderer.startColor = Color.white;
@@ -72,8 +71,7 @@ public class GrapplingHook : MonoBehaviour
         if (tongueTexture != null)
             tongueTexture.filterMode = FilterMode.Point;
         m_lineRenderer.textureMode = LineTextureMode.Stretch;
-        m_lineRenderer.material.mainTextureScale = new Vector2(1f / pixelSize, 1f);
-
+        
         LinePointsToFirePoint();
         m_lineRenderer.enabled = true;
         
@@ -182,32 +180,15 @@ public class GrapplingHook : MonoBehaviour
             Vector2 targetPosition = Vector2.Lerp(grapplingGun.firePoint.position, grapplingGun.grapplePoint, delta) + offset;
             Vector2 currentPosition = Vector2.Lerp(grapplingGun.firePoint.position, targetPosition, ropeProgressionCurve.Evaluate(moveTime) * ropeProgressionSpeed);
 
-            float pixelSize = 1f / 16f;
-            currentPosition = new Vector2(
-                Mathf.Floor(currentPosition.x / pixelSize) * pixelSize,
-                Mathf.Floor(currentPosition.y / pixelSize) * pixelSize
-            );
-
+            // Removed pixel snapping
             m_lineRenderer.SetPosition(i, currentPosition);
         }
     }
 
     void DrawRopeNoWaves()
     {
-        Vector3 start = SnapToPixelGrid(grapplingGun.firePoint.position);
-        Vector3 end = SnapToPixelGrid(grapplingGun.grapplePoint);
-
-        m_lineRenderer.SetPosition(0, start);
-        m_lineRenderer.SetPosition(1, end);
-    }
-
-    Vector3 SnapToPixelGrid(Vector3 position)
-    {
-        float grid = 0.125f; 
-        return new Vector3(
-            Mathf.Round(position.x / grid) * grid,
-            Mathf.Round(position.y / grid) * grid,
-            position.z
-        );
+        // No more pixel snapping
+        m_lineRenderer.SetPosition(0, grapplingGun.firePoint.position);
+        m_lineRenderer.SetPosition(1, grapplingGun.grapplePoint);
     }
 }

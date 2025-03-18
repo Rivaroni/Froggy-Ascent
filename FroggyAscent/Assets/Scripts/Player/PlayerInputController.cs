@@ -12,6 +12,13 @@ public class PlayerInputController : MonoBehaviour
 
     [Header("Mode Toggle")]
     public Button modeToggleButton;
+    
+    [Header("Input Cooldowns")]
+    public float modeToggleCooldown = 0.5f;
+    private float modeToggleTimer = 0f;
+    
+    public float grappleModeJumpCooldown = 0.3f; // Cooldown only for jump button when in grapple mode
+    private float grappleModeJumpTimer = 0f;
 
     [Header("Debug Settings")]
     public bool debugControls = false;
@@ -25,6 +32,7 @@ public class PlayerInputController : MonoBehaviour
     private PlayerJumpController jumpController;
     private PlayerModeController modeController;
     private PlayerGrappleController grappleController;
+    private PlayerCollisionController collisionController;
 
     private void Awake()
     {
@@ -32,6 +40,7 @@ public class PlayerInputController : MonoBehaviour
         jumpController = GetComponent<PlayerJumpController>();
         modeController = GetComponent<PlayerModeController>();
         grappleController = GetComponent<PlayerGrappleController>();
+        collisionController = GetComponent<PlayerCollisionController>();
     }
 
     private void Start()
@@ -41,6 +50,17 @@ public class PlayerInputController : MonoBehaviour
 
     void Update()
     {
+        // Update cooldown timers
+        if (modeToggleTimer > 0)
+        {
+            modeToggleTimer -= Time.deltaTime;
+        }
+        
+        if (grappleModeJumpTimer > 0)
+        {
+            grappleModeJumpTimer -= Time.deltaTime;
+        }
+        
         if (debugControls)
         {
             HandleKeyboardInput();
@@ -63,25 +83,32 @@ public class PlayerInputController : MonoBehaviour
         movementController.SetHorizontalInput(horizontalInput);
         movementController.Move();
 
-        if (Input.GetKeyDown(KeyCode.G))
+        if (Input.GetKeyDown(KeyCode.G) && modeToggleTimer <= 0)
         {
-            modeController.ToggleMode();
+            TryToggleMode();
         }
 
         // Process input based on current mode
         if (modeController.GetCurrentMode() == PlayerModeController.PlayerMode.Jump)
         {
+            // Regular jump mode - no cooldown
             bool jumpButtonDown = Input.GetButtonDown("Jump");
             bool jumpButtonHeld = Input.GetButton("Jump");
             bool jumpButtonUp = Input.GetButtonUp("Jump");
 
             jumpController.ProcessJumpInput(jumpButtonDown, jumpButtonHeld, jumpButtonUp, horizontalInput);
         }
-        else // Grapple mode
+        else // Grapple mode - use cooldown for jump button
         {
-            bool grappleButtonDown = Input.GetButtonDown("Jump");
+            bool grappleButtonDown = Input.GetButtonDown("Jump") && grappleModeJumpTimer <= 0;
             bool grappleButtonHeld = Input.GetButton("Jump");
             bool grappleButtonUp = Input.GetButtonUp("Jump");
+
+            // Apply cooldown when pressing jump in grapple mode
+            if (grappleButtonDown)
+            {
+                grappleModeJumpTimer = grappleModeJumpCooldown;
+            }
 
             switch (grappleController.GetCurrentState())
             {
@@ -107,90 +134,74 @@ public class PlayerInputController : MonoBehaviour
         }
     }
 
-   private void HandleButtonInput()
-{
-    float horizontalInput = 0f;
-    if (isLeftPressed) horizontalInput -= 1f;
-    if (isRightPressed) horizontalInput += 1f;
-
-    movementController.SetHorizontalInput(horizontalInput);
-    
-    // Only move if not charging jump or grapple
-    bool isCharging = jumpController.IsChargingJump() || 
-                    (grappleController != null && grappleController.IsCharging());
-    if (!isCharging)
+    private void HandleButtonInput()
     {
+        float horizontalInput = 0f;
+        if (isLeftPressed) horizontalInput -= 1f;
+        if (isRightPressed) horizontalInput += 1f;
+
+        movementController.SetHorizontalInput(horizontalInput);
         movementController.Move();
-    }
 
-    bool jumpButtonDown = isJumpPressed && !wasJumpPressed;
-    bool jumpButtonHeld = isJumpPressed;
-    bool jumpButtonUp = !isJumpPressed && wasJumpPressed;
-
-    // Get the current player state
-    bool isGrounded = jumpController.IsGrounded();
-    bool isGrappling = (grappleController != null && 
-                      (grappleController.GetCurrentState() == PlayerGrappleController.GrappleState.Connected ||
-                       grappleController.GetCurrentState() == PlayerGrappleController.GrappleState.Pulling));
-
-    // Process input based on current mode
-    if (modeController.GetCurrentMode() == PlayerModeController.PlayerMode.Jump)
-    {
-        // Only start jump charge when grounded
-        if (jumpButtonDown && isGrounded && !jumpController.IsChargingJump())
+        // Process input based on current mode
+        if (modeController.GetCurrentMode() == PlayerModeController.PlayerMode.Jump)
         {
-            jumpController.StartJumpCharge(horizontalInput);
-            movementController.Stop();
-        }
-        else if (isGrounded)
-        {
-            // Process jump input when grounded
+            // Regular jump mode - no cooldown
+            bool jumpButtonDown = isJumpPressed && !wasJumpPressed;
+            bool jumpButtonHeld = isJumpPressed;
+            bool jumpButtonUp = !isJumpPressed && wasJumpPressed;
+
+            if (jumpButtonDown && jumpController.IsGrounded() && !jumpController.IsChargingJump())
+            {
+                jumpController.StartJumpCharge(horizontalInput);
+                movementController.Stop();
+                wasJumpPressed = isJumpPressed;
+                return;
+            }
+
             jumpController.ProcessJumpInput(jumpButtonDown, jumpButtonHeld, jumpButtonUp, horizontalInput);
         }
-        // Ignore jump inputs when in the air
-    }
-    else // Grapple mode
-    {
-        PlayerGrappleController.GrappleState grappleState = grappleController.GetCurrentState();
-        
-        switch (grappleState)
+        else // Grapple mode - use cooldown for jump button
         {
-            case PlayerGrappleController.GrappleState.Idle:
-                // Only allow starting grapple charge when grounded
-                if (jumpButtonDown && isGrounded)
-                {
-                    grappleController.StartCharging();
-                    movementController.Stop();
-                }
-                break;
-                
-            case PlayerGrappleController.GrappleState.Charging:
-                if (jumpButtonHeld)
-                    grappleController.ChargeGrapple(horizontalInput);
-                if (jumpButtonUp)
-                    grappleController.ShootGrapple();
-                break;
-                
-            case PlayerGrappleController.GrappleState.Connected:
-                // Allow grapple actions when connected
-                if (jumpButtonDown)
-                    grappleController.PullTowardsGrapple();
-                break;
-                
-            case PlayerGrappleController.GrappleState.Pulling:
-                // Allow release when actively pulling
-                if (jumpButtonDown)
-                    grappleController.ReleaseGrapple();
-                break;
-                
-            // Prevent any jump actions in other grapple states
-            default:
-                break;
+            bool jumpButtonDown = isJumpPressed && !wasJumpPressed && grappleModeJumpTimer <= 0;
+            bool jumpButtonHeld = isJumpPressed;
+            bool jumpButtonUp = !isJumpPressed && wasJumpPressed;
+
+            // Apply cooldown when pressing jump in grapple mode
+            if (jumpButtonDown)
+            {
+                grappleModeJumpTimer = grappleModeJumpCooldown;
+            }
+
+            switch (grappleController.GetCurrentState())
+            {
+                case PlayerGrappleController.GrappleState.Idle:
+                    if (jumpButtonDown)
+                    {
+                        grappleController.StartCharging();
+                        movementController.Stop();
+                    }
+                    break;
+                case PlayerGrappleController.GrappleState.Charging:
+                    if (jumpButtonHeld)
+                        grappleController.ChargeGrapple(horizontalInput);
+                    if (jumpButtonUp)
+                        grappleController.ShootGrapple();
+                    break;
+                case PlayerGrappleController.GrappleState.Connected:
+                    if (jumpButtonDown)
+                        grappleController.PullTowardsGrapple();
+                    break;
+                case PlayerGrappleController.GrappleState.Pulling:
+                    if (jumpButtonDown)
+                        grappleController.ReleaseGrapple();
+                    break;
+            }
         }
+
+        wasJumpPressed = isJumpPressed;
     }
 
-    wasJumpPressed = isJumpPressed;
-}
     private void SetupButtonListeners()
     {
         SetupButtonEvents(leftButton,
@@ -205,9 +216,22 @@ public class PlayerInputController : MonoBehaviour
             () => isJumpPressed = true,
             () => isJumpPressed = false);
 
+        // Use the method with cooldown for mode toggle
         SetupButtonEvents(modeToggleButton,
-            () => modeController.ToggleMode(),
+            () => { if (modeToggleTimer <= 0) TryToggleMode(); },
             () => { });
+    }
+    
+    private void TryToggleMode()
+    {
+        if (modeToggleTimer <= 0)
+        {
+            bool success = modeController.ToggleMode();
+            if (success)
+            {
+                modeToggleTimer = modeToggleCooldown;
+            }
+        }
     }
 
     private void SetupButtonEvents(Button button, System.Action onPointerDown, System.Action onPointerUp)

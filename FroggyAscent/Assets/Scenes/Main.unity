@@ -29129,7 +29129,9 @@ MonoBehaviour:
   rightButton: {fileID: 2006677217}
   jumpButton: {fileID: 1315441943}
   modeToggleButton: {fileID: 1845842976}
-  debugControls: 0
+  modeToggleCooldown: 0.3
+  grappleModeJumpCooldown: 0.35
+  debugControls: 1
 --- !u!114 &1944464485
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -29181,7 +29183,7 @@ MonoBehaviour:
   slopeSlideForce: 0
   minBounce: 0.25
   maxBounce: 0.6
-  edgeCheckRadius: 0.2
+  edgeCheckRadius: 0.3
   landingVelocityThreshold: -2
   edgeLandingGracePeriod: 0.2
 --- !u!114 &1944464487
@@ -29259,7 +29261,7 @@ MonoBehaviour:
   aimLinePoints: 20
   aimLineLength: 5
   firePointSprite: {fileID: 944720187}
-  minBounce: 0.8
+  minBounce: 1
   maxBounce: 1
   horizontalReleaseMultiplier: 1
   maxVelocityForBounceCalc: 15
@@ -33330,7 +33332,6 @@ MonoBehaviour:
   grapplingGun: {fileID: 88406386}
   m_lineRenderer: {fileID: 2101761075}
   tongueTexture: {fileID: 2800000, guid: e651261f579824641b503987e0c8e099, type: 3}
-  pixelSize: 0.6
   endSpritePrefab: {fileID: 8913714621371845931, guid: e1ea84b52e31249d8b29313cc6724860, type: 3}
   percision: 13
   straightenLineSpeed: 10
