@@ -29129,7 +29129,7 @@ MonoBehaviour:
   rightButton: {fileID: 2006677217}
   jumpButton: {fileID: 1315441943}
   modeToggleButton: {fileID: 1845842976}
-  debugControls: 1
+  debugControls: 0
 --- !u!114 &1944464485
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -29259,7 +29259,7 @@ MonoBehaviour:
   aimLinePoints: 20
   aimLineLength: 5
   firePointSprite: {fileID: 944720187}
-  minBounce: 1
+  minBounce: 0.8
   maxBounce: 1
   horizontalReleaseMultiplier: 1
   maxVelocityForBounceCalc: 15

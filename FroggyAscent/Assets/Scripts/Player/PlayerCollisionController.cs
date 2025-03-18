@@ -329,7 +329,7 @@ public class PlayerCollisionController : MonoBehaviour
             if (Mathf.Abs(upDot) < 0.3f && Mathf.Abs(sideDot) > 0.7f)
             {
                 isWallCollision = true;
-                Debug.Log("Wall collision detected");
+//                Debug.Log("Wall collision detected");
             }
             
             if (upDot > 0.7f)
