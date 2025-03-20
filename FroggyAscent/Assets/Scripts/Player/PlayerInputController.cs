@@ -17,7 +17,7 @@ public class PlayerInputController : MonoBehaviour
     public float modeToggleCooldown = 0.5f;
     private float modeToggleTimer = 0f;
     
-    public float grappleModeJumpCooldown = 0.3f; // Cooldown only for jump button when in grapple mode
+    public float grappleModeJumpCooldown = 0.3f;
     private float grappleModeJumpTimer = 0f;
 
     [Header("Debug Settings")]
@@ -91,20 +91,18 @@ public class PlayerInputController : MonoBehaviour
         // Process input based on current mode
         if (modeController.GetCurrentMode() == PlayerModeController.PlayerMode.Jump)
         {
-            // Regular jump mode - no cooldown
             bool jumpButtonDown = Input.GetButtonDown("Jump");
             bool jumpButtonHeld = Input.GetButton("Jump");
             bool jumpButtonUp = Input.GetButtonUp("Jump");
 
             jumpController.ProcessJumpInput(jumpButtonDown, jumpButtonHeld, jumpButtonUp, horizontalInput);
         }
-        else // Grapple mode - use cooldown for jump button
+        else // Grapple mode
         {
             bool grappleButtonDown = Input.GetButtonDown("Jump") && grappleModeJumpTimer <= 0;
             bool grappleButtonHeld = Input.GetButton("Jump");
             bool grappleButtonUp = Input.GetButtonUp("Jump");
 
-            // Apply cooldown when pressing jump in grapple mode
             if (grappleButtonDown)
             {
                 grappleModeJumpTimer = grappleModeJumpCooldown;
@@ -146,7 +144,6 @@ public class PlayerInputController : MonoBehaviour
         // Process input based on current mode
         if (modeController.GetCurrentMode() == PlayerModeController.PlayerMode.Jump)
         {
-            // Regular jump mode - no cooldown
             bool jumpButtonDown = isJumpPressed && !wasJumpPressed;
             bool jumpButtonHeld = isJumpPressed;
             bool jumpButtonUp = !isJumpPressed && wasJumpPressed;
@@ -161,13 +158,12 @@ public class PlayerInputController : MonoBehaviour
 
             jumpController.ProcessJumpInput(jumpButtonDown, jumpButtonHeld, jumpButtonUp, horizontalInput);
         }
-        else // Grapple mode - use cooldown for jump button
+        else // Grapple mode
         {
             bool jumpButtonDown = isJumpPressed && !wasJumpPressed && grappleModeJumpTimer <= 0;
             bool jumpButtonHeld = isJumpPressed;
             bool jumpButtonUp = !isJumpPressed && wasJumpPressed;
 
-            // Apply cooldown when pressing jump in grapple mode
             if (jumpButtonDown)
             {
                 grappleModeJumpTimer = grappleModeJumpCooldown;
