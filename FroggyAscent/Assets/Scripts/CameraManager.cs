@@ -20,11 +20,16 @@ public class CameraManager : MonoBehaviour
     [SerializeField] private float leftWorldBound = -10f;
     [SerializeField] private float rightWorldBound = 10f;
     
+    [Header("Editor Controls")]
+    [SerializeField] private float editorCameraOffset = 31f;
+    [SerializeField] private int editorLevelsToMove = 1;
+    
     private Camera mainCam;
     private float cameraHalfHeight;
     private float cameraHalfWidth;
     private Vector3 currentCameraPosition;
     private float effectiveViewHeight;
+    private Vector3 originalCameraPosition;
 
     private void Start()
     {
@@ -51,6 +56,7 @@ public class CameraManager : MonoBehaviour
         initialPos.y += uiBottomPadding;
         virtualCamera.transform.position = initialPos;
         currentCameraPosition = initialPos;
+        originalCameraPosition = initialPos;
     }
 
     private void Update()
@@ -96,7 +102,6 @@ public class CameraManager : MonoBehaviour
 
     private void EnforceHorizontalBounds()
     {
-        // Use fixed world bounds instead of camera-relative bounds
         Vector3 playerPos = player.position;
         float clampedX = Mathf.Clamp(playerPos.x, leftWorldBound, rightWorldBound);
         
@@ -106,7 +111,6 @@ public class CameraManager : MonoBehaviour
         }
     }
 
-    // Public methods to access the world bounds for the grappling system
     public float GetLeftWorldBound()
     {
         return leftWorldBound;
@@ -117,7 +121,6 @@ public class CameraManager : MonoBehaviour
         return rightWorldBound;
     }
 
-    // Get the current camera viewport boundaries in world space
     public Bounds GetCameraViewBounds()
     {
         if (mainCam == null)
@@ -131,7 +134,6 @@ public class CameraManager : MonoBehaviour
         
         Vector3 center = mainCam.transform.position;
         
-        // Account for UI bottom padding
         center.y += uiBottomPadding / 2f;
         height -= uiBottomPadding;
         
@@ -139,20 +141,52 @@ public class CameraManager : MonoBehaviour
     }
 
     #if UNITY_EDITOR
+    
+    public void MoveCameraUp()
+    {
+        if (virtualCamera != null)
+        {
+            Vector3 position = virtualCamera.transform.position;
+            for (int i = 0; i < editorLevelsToMove; i++)
+            {
+                position.y += editorCameraOffset;
+            }
+            virtualCamera.transform.position = position;
+        }
+    }
+    
+    public void MoveCameraDown()
+    {
+        if (virtualCamera != null)
+        {
+            Vector3 position = virtualCamera.transform.position;
+            for (int i = 0; i < editorLevelsToMove; i++)
+            {
+                position.y -= editorCameraOffset;
+            }
+            virtualCamera.transform.position = position;
+        }
+    }
+    
+    public void ResetCameraPosition()
+    {
+        if (virtualCamera != null)
+        {
+            virtualCamera.transform.position = originalCameraPosition;
+        }
+    }
+
     private void DrawDebugBounds(float topBoundary, float bottomBoundary)
     {
-        // Vertical bounds
         Debug.DrawLine(new Vector3(leftWorldBound, topBoundary, 0), new Vector3(rightWorldBound, topBoundary, 0), Color.green);
         Debug.DrawLine(new Vector3(leftWorldBound, bottomBoundary, 0), new Vector3(rightWorldBound, bottomBoundary, 0), Color.red);
         
-        // UI padding boundary
         Debug.DrawLine(
             new Vector3(leftWorldBound, bottomBoundary - uiBottomPadding, 0),
             new Vector3(rightWorldBound, bottomBoundary - uiBottomPadding, 0),
             Color.yellow
         );
 
-        // Horizontal bounds
         if (enforceHorizontalBounds)
         {
             Debug.DrawLine(
