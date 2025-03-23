@@ -30162,7 +30162,7 @@ Transform:
   m_GameObject: {fileID: 1944464468}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -22, z: 0}
+  m_LocalPosition: {x: -1.6, y: 67.6, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -30237,7 +30237,7 @@ BoxCollider2D:
   m_IsTrigger: 0
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0.010371715, y: -0.05842781}
+  m_Offset: {x: 0.016393006, y: -0.05842781}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -30248,7 +30248,7 @@ BoxCollider2D:
     adaptiveTiling: 0
   m_AutoTiling: 0
   serializedVersion: 2
-  m_Size: {x: 0.9311151, y: 0.9635124}
+  m_Size: {x: 0.9190725, y: 0.9635124}
   m_EdgeRadius: 0.00000001
 --- !u!231 &1944464481
 SpringJoint2D:
@@ -30268,7 +30268,7 @@ SpringJoint2D:
   m_Anchor: {x: 0, y: 0}
   m_ConnectedAnchor: {x: 0, y: 0}
   m_AutoConfigureDistance: 1
-  m_Distance: 22
+  m_Distance: 67.618935
   m_DampingRatio: 1
   m_Frequency: 1
 --- !u!114 &1944464482
@@ -30327,7 +30327,7 @@ MonoBehaviour:
   modeToggleButton: {fileID: 1845842976}
   modeToggleCooldown: 0.3
   grappleModeJumpCooldown: 0.35
-  debugControls: 0
+  debugControls: 1
 --- !u!114 &1944464485
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -30362,26 +30362,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 75d04ef9ca490488d92ce5512d974274, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  rayLength: 3
-  numberOfRays: 5
-  raySpread: 0.97
+  rayLength: 1.25
+  numberOfRays: 7
+  raySpread: 1.039
   groundLayer:
     serializedVersion: 2
     m_Bits: 64
   groundCheckPoint: {fileID: 78210141}
-  groundCheckBoxSize: {x: 0.885, y: 0.19}
+  groundCheckBoxSize: {x: 0.885, y: 0.34}
   groundCheckBoxOffset: {x: 0, y: -0.49}
-  groundDetectionRadius: 0.05
   bounceMat: {fileID: 6200000, guid: bb616e21039b74941a973c7eabf45d55, type: 2}
   normalMat: {fileID: 6200000, guid: 8c4edbb01c7d44960911ce67233b8faa, type: 2}
   slopeMat: {fileID: 6200000, guid: 8c4edbb01c7d44960911ce67233b8faa, type: 2}
-  slopeThreshold: 0.95
+  slopeThreshold: 1
   slopeSlideForce: 0
   minBounce: 0.25
   maxBounce: 0.6
-  edgeCheckRadius: 1
-  landingVelocityThreshold: -2
-  edgeLandingGracePeriod: 1
+  predictiveRaycastDistance: 0.3
+  materialSwapVelocityThreshold: -2
+  wallDetectionThreshold: 0.7
 --- !u!114 &1944464487
 MonoBehaviour:
   m_ObjectHideFlags: 0

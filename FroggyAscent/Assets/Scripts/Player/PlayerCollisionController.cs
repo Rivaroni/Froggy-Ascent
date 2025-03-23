@@ -5,13 +5,12 @@ public class PlayerCollisionController : MonoBehaviour
 {
     [Header("Ground Detection")]
     public float rayLength = 2f;
-    public int numberOfRays = 5; // Increased from 3 to 5 for better edge detection
+    public int numberOfRays = 5;
     public float raySpread = 0.4f;
     public LayerMask groundLayer;
     public Transform groundCheckPoint;
     public Vector2 groundCheckBoxSize = new Vector2(1f, 0.1f);
     public Vector2 groundCheckBoxOffset = new Vector2(0f, -0.5f);
-    public float groundDetectionRadius = 0.5f;
     
     [Header("Physics Materials")]
     public PhysicsMaterial2D bounceMat;
@@ -24,17 +23,16 @@ public class PlayerCollisionController : MonoBehaviour
     public float minBounce = 0.1f;
     public float maxBounce = 1.0f;
     
-    [Header("Edge Detection Settings")]
-    public float edgeCheckRadius = 0.2f; // New setting for edge detection
-    public float landingVelocityThreshold = -2f; // New setting for detecting landing
-    public float edgeLandingGracePeriod = 0.1f; // Grace period after hitting edge
+    [Header("Material Swap Settings")]
+    public float predictiveRaycastDistance = 0.3f;
+    public float materialSwapVelocityThreshold = -2f;
+    public float wallDetectionThreshold = 0.7f;
     
     private bool isGrounded;
     private bool isOnIce;
     private bool onSlope;
     private bool isJumping;
-    private bool isNearEdge; // New flag for edge detection
-    private float edgeGraceTimer; // New timer for edge grace period
+    private bool isCollidingWithWall;
     
     private Collider2D playerCollider;
     private Rigidbody2D rb;
@@ -42,6 +40,10 @@ public class PlayerCollisionController : MonoBehaviour
     private PlayerJumpController jumpController;
     private PlayerMovementController movementController;
     private PlayerIcePhysicsController icePhysicsController;
+    
+    private RaycastHit2D[] groundHits;
+    private ContactPoint2D[] contactPoints = new ContactPoint2D[8];
+    private int contactCount;
     
     private void Awake()
     {
@@ -51,7 +53,8 @@ public class PlayerCollisionController : MonoBehaviour
         jumpController = GetComponent<PlayerJumpController>();
         movementController = GetComponent<PlayerMovementController>();
         icePhysicsController = GetComponent<PlayerIcePhysicsController>();
-        edgeGraceTimer = 0f;
+        
+        groundHits = new RaycastHit2D[numberOfRays];
     }
     
     private void Start()
@@ -65,21 +68,44 @@ public class PlayerCollisionController : MonoBehaviour
             groundCheckPoint = transform.Find("GroundCheck");
     }
     
-    private void Update()
+    private void FixedUpdate()
     {
-        // Update edge grace timer
-        if (edgeGraceTimer > 0)
+        PredictiveGroundCheck();
+    }
+    
+    private void PredictiveGroundCheck()
+    {
+        if (rb.velocity.y < materialSwapVelocityThreshold)
         {
-            edgeGraceTimer -= Time.deltaTime;
+            Vector2 velocityDir = rb.velocity.normalized;
+            float checkDistance = predictiveRaycastDistance + (Mathf.Abs(rb.velocity.y) * 0.05f);
+            
+            RaycastHit2D predictHit = Physics2D.Raycast(
+                transform.position, 
+                Vector2.down, 
+                checkDistance, 
+                groundLayer
+            );
+            
+            if (predictHit.collider != null)
+            {
+                float upDot = Vector2.Dot(predictHit.normal, Vector2.up);
+                if (upDot > wallDetectionThreshold)
+                {
+                    SwitchToNormalMaterial();
+                }
+                else
+                {
+                    SwitchToBounceMaterial();
+                }
+            }
         }
     }
     
     public void CheckGrounded()
     {
         bool wasGrounded = isGrounded;
-        bool wasOnEdge = isNearEdge;
         
-        // Check if player is on the ground
         Vector2 boxCenter = (Vector2)transform.position + groundCheckBoxOffset;
         Collider2D hit = Physics2D.OverlapBox(boxCenter, groundCheckBoxSize, 0f, groundLayer);
         
@@ -94,7 +120,6 @@ public class PlayerCollisionController : MonoBehaviour
             onSlope = false;
         }
 
-        // Additional check for ice physics
         if (icePhysicsController.IsOnIce())
         {
             if (!isGrounded && wasGrounded && Mathf.Abs(rb.velocity.y) < 0.2f)
@@ -107,20 +132,9 @@ public class PlayerCollisionController : MonoBehaviour
             }
         }
         
-        // Check if player is near an edge
-        isNearEdge = CheckIfNearEdge();
+        isCollidingWithWall = DetectWallCollision();
         
-        // Special handling for landing near edge
-        if (!wasGrounded && isGrounded && isNearEdge)
-        {
-            // If we're landing and near an edge, start the grace period
-            if (rb.velocity.y < landingVelocityThreshold)
-            {
-                edgeGraceTimer = edgeLandingGracePeriod;
-                // Immediately switch to normal material while in grace period
-                SwitchToNormalMaterial(true);
-            }
-        }
+        bool groundBelow = CheckGroundBelow();
         
         animationController.SetGrounded(isGrounded);
         
@@ -134,31 +148,28 @@ public class PlayerCollisionController : MonoBehaviour
             jumpController.CancelJumpCharge();
         }
         
-        // Check for falling and ground below
         if (rb.velocity.y < 0)
         {
-            bool groundBelow = CheckGroundBelow();
             if (groundBelow || isGrounded)
             {
-                SwitchToNormalMaterial(false);
+                if (!isCollidingWithWall)
+                {
+                    SwitchToNormalMaterial();
+                }
                 return;
             }
-            else if (!isGrounded && isJumping && edgeGraceTimer <= 0)
+            else if (!isGrounded && isJumping)
             {
-                // Only apply bounce material if not in grace period
                 SwitchToBounceMaterial();
             }
         }
         
-        // Update other controllers
         jumpController.SetGroundedState(isGrounded);
         movementController.SetGroundedState(isGrounded);
         movementController.SetOnSlope(onSlope);
         
-        // When first landing and not on ice
         if (isGrounded && !wasGrounded && !isOnIce)
         {
-            // Immediately zero out horizontal velocity on landing to prevent sliding
             rb.velocity = new Vector2(0f, rb.velocity.y);
             isJumping = false;
             
@@ -167,7 +178,7 @@ public class PlayerCollisionController : MonoBehaviour
                 jumpController.CancelJumpCharge();
             }
             
-            SwitchToNormalMaterial(false);
+            SwitchToNormalMaterial();
             animationController.SetHit(false);
             
             if (bounceMat != null)
@@ -175,81 +186,74 @@ public class PlayerCollisionController : MonoBehaviour
         }
     }
     
-    // New method to check if player is near an edge
-    private bool CheckIfNearEdge()
-    {
-        if (!isGrounded) return false;
-        
-        Vector2 centerPoint = (Vector2)transform.position + groundCheckBoxOffset;
-        float width = playerCollider.bounds.size.x * 0.8f; // Use 80% of the width
-        
-        // Check points at the left and right edges of the player
-        Vector2 leftPoint = centerPoint - new Vector2(width/2, 0);
-        Vector2 rightPoint = centerPoint + new Vector2(width/2, 0);
-        
-        // Check if the ground is present below these points
-        bool groundAtLeft = Physics2D.CircleCast(leftPoint, edgeCheckRadius, Vector2.down, 0.2f, groundLayer);
-        bool groundAtRight = Physics2D.CircleCast(rightPoint, edgeCheckRadius, Vector2.down, 0.2f, groundLayer);
-        
-        // We're near an edge if one side has ground and the other doesn't
-        return (groundAtLeft && !groundAtRight) || (!groundAtLeft && groundAtRight);
-    }
-    
     public bool CheckGroundBelow()
     {
         float width = playerCollider.bounds.size.x;
         Vector2 center = transform.position;
+        
+        bool foundGround = false;
         
         for (int i = 0; i < numberOfRays; i++)
         {
             float xOffset = (((float)i / (numberOfRays - 1)) - 0.5f) * raySpread * width;
             Vector2 rayStart = center + new Vector2(xOffset, 0);
             RaycastHit2D hit = Physics2D.Raycast(rayStart, Vector2.down, rayLength, groundLayer);
+            groundHits[i] = hit;
             
-            Debug.DrawRay(rayStart, Vector2.down * rayLength, hit ? Color.green : Color.red);
             if (hit.collider != null)
             {
                 float upwardDotProduct = Vector2.Dot(hit.normal, Vector2.up);
-                if (upwardDotProduct > 0.7f)
+                if (upwardDotProduct > wallDetectionThreshold)
                 {
-                    // Edge case: if we're in edge grace period, force normal material
-                    if (edgeGraceTimer > 0)
-                    {
-                        SwitchToNormalMaterial(true);
-                    }
-                    else
-                    {
-                        SwitchToNormalMaterial(false);
-                    }
+                    foundGround = true;
+                }
+            }
+        }
+        
+        return foundGround;
+    }
+    
+    private bool DetectWallCollision()
+    {
+        if (playerCollider != null)
+        {
+            contactCount = playerCollider.GetContacts(contactPoints);
+            
+            for (int i = 0; i < contactCount; i++)
+            {
+                float upDot = Vector2.Dot(contactPoints[i].normal, Vector2.up);
+                
+                if (Mathf.Abs(upDot) < wallDetectionThreshold)
+                {
                     return true;
                 }
             }
         }
+        
         return false;
     }
     
-    // Modified to accept a force parameter to override edge checks
-    public void SwitchToNormalMaterial(bool force = false)
+    public void SwitchToNormalMaterial()
     {
         if (isOnIce) return;
         
-        // Don't switch if we're jumping up with bounce material, unless forced
-        if (!force && jumpController.IsJumping() && !isGrounded && rb.velocity.y > 0) return;
+        if (jumpController.IsJumping() && !isGrounded && rb.velocity.y > 0) return;
         
         if (normalMat != null && playerCollider.sharedMaterial != normalMat)
         {
             playerCollider.sharedMaterial = normalMat;
+            Debug.Log("Switched to normal material");
         }
     }
     
     public void SwitchToBounceMaterial()
     {
-        // Skip if we're on ice or in edge grace period
-        if (isOnIce || edgeGraceTimer > 0) return;
+        if (isOnIce) return;
         
         if (bounceMat != null && playerCollider.sharedMaterial != bounceMat)
         {
             playerCollider.sharedMaterial = bounceMat;
+            Debug.Log("Switched to bounce material");
         }
     }
     
@@ -258,18 +262,19 @@ public class PlayerCollisionController : MonoBehaviour
         if (slopeMat != null && playerCollider.sharedMaterial != slopeMat)
         {
             playerCollider.sharedMaterial = slopeMat;
+            Debug.Log("Switched to slope material");
         }
     }
     
     public void ApplyBounceMaterial(float bounciness)
     {
-        // Skip if we're on ice or in edge grace period
-        if (isOnIce || edgeGraceTimer > 0) return;
+        if (isOnIce) return;
         
         if (bounceMat != null)
         {
             bounceMat.bounciness = bounciness;
             playerCollider.sharedMaterial = bounceMat;
+            Debug.Log("Applied bounce material with bounciness: " + bounciness);
         }
     }
     
@@ -282,92 +287,92 @@ public class PlayerCollisionController : MonoBehaviour
     }
     
     private void OnCollisionEnter2D(Collision2D collision)
-{
-    if (collision.gameObject.CompareTag("Slippery"))
     {
-        isOnIce = true;
-        movementController.SetOnIce(true);
-        
-        PlayerIcePhysicsController iceController = GetComponent<PlayerIcePhysicsController>();
-        if (iceController != null)
+        if (collision.gameObject.CompareTag("Slippery"))
         {
-            iceController.SetOnIce(true, true);
+            isOnIce = true;
+            movementController.SetOnIce(true);
+            
+            PlayerIcePhysicsController iceController = GetComponent<PlayerIcePhysicsController>();
+            if (iceController != null)
+            {
+                iceController.SetOnIce(true, true);
+            }
         }
-    }
-    
-    if (collision.gameObject.CompareTag("MovingPlatform"))
-    {
-        transform.parent = collision.transform;
-    }
-    
-    if (collision.gameObject.CompareTag("Slope"))
-    {
-        jumpController.CancelJumpCharge();
-    }
-    
-    // Check for landing with downward velocity
-    bool isLanding = rb.velocity.y < landingVelocityThreshold;
-    
-    // Always set hit animation first
-    animationController.SetHit(true);
-    animationController.SetWalking(false);
+        
+        if (collision.gameObject.CompareTag("MovingPlatform"))
+        {
+            transform.parent = collision.transform;
+        }
+        
+        if (collision.gameObject.CompareTag("Slope"))
+        {
+            jumpController.CancelJumpCharge();
+        }
+        
+        animationController.SetHit(true);
+        animationController.SetWalking(false);
 
-    // Debug collision
-    //Debug.Log($"Collision with {collision.gameObject.name}, velocity: {rb.velocity}, material: {playerCollider.sharedMaterial?.name ?? "none"}");
-
-    if (((1 << collision.gameObject.layer) & groundLayer) != 0)
-    {
-        // Determine if this is a wall collision or floor collision
         bool isWallCollision = false;
-        bool isFloorCollision = false;
+        bool isGroundCollision = false;
+        
+        Debug.Log("Collision Velocity: " + rb.velocity + " Contact Count: " + collision.contactCount);
         
         foreach (ContactPoint2D contact in collision.contacts)
         {
             float upDot = Vector2.Dot(contact.normal, Vector2.up);
-            float sideDot = Vector2.Dot(contact.normal, Vector2.right);
+            Debug.Log("Contact normal: " + contact.normal + " UpDot: " + upDot);
             
-            if (Mathf.Abs(upDot) < 0.3f && Mathf.Abs(sideDot) > 0.7f)
+            if (upDot < wallDetectionThreshold)
             {
                 isWallCollision = true;
-//                Debug.Log("Wall collision detected");
             }
             
-            if (upDot > 0.7f)
+            if (upDot > wallDetectionThreshold)
             {
-                isFloorCollision = true;
-             //   Debug.Log("Floor collision detected");
+                isGroundCollision = true;
             }
         }
         
-        // Check if we're colliding with a grappling momentum
-        PlayerGrappleController grappleController = GetComponent<PlayerGrappleController>();
-        bool justReleasedGrapple = grappleController != null && rb.velocity.magnitude > 8f;
+        Debug.Log("isWallCollision: " + isWallCollision + " isGroundCollision: " + isGroundCollision);
         
-        // For wall collisions or just after grapple release, keep the hit animation
-        if (isWallCollision || justReleasedGrapple)
-        {
-            //Debug.Log("Keeping hit animation for wall or post-grapple collision");
-            // Keep hit animation on and ensure bounce material is applied
-            SwitchToBounceMaterial();
-            return;
-        }
+        float velocityMagnitude = rb.velocity.magnitude;
+        bool hasSignificantVelocity = velocityMagnitude > 5f;
         
-        // Only reset hit animation for floor collisions when not bouncing
-        if (isFloorCollision && !isOnIce && playerCollider.sharedMaterial != bounceMat)
+        if (((1 << collision.gameObject.layer) & groundLayer) != 0)
         {
-            SwitchToNormalMaterial(true);
-            animationController.SetHit(false);
-            
-            // If it's an edge landing, start grace period
-            if (isLanding && CheckIfNearEdge())
+            if (isWallCollision && !isGroundCollision)
             {
-                edgeGraceTimer = edgeLandingGracePeriod;
+                SwitchToBounceMaterial();
+                Debug.Log("Wall collision - applying bounce material");
+                return;
             }
             
-            return;
+            if (isGroundCollision && !isWallCollision && !isOnIce && playerCollider.sharedMaterial != bounceMat)
+            {
+                SwitchToNormalMaterial();
+                animationController.SetHit(false);
+                Debug.Log("Ground collision - applying normal material");
+                return;
+            }
+            
+            if (isWallCollision && isGroundCollision)
+            {
+                if (hasSignificantVelocity)
+                {
+                    SwitchToBounceMaterial();
+                    Debug.Log("Corner collision with high velocity - applying bounce material");
+                }
+                else
+                {
+                    SwitchToNormalMaterial();
+                    animationController.SetHit(false);
+                    Debug.Log("Corner collision with low velocity - applying normal material");
+                }
+                return;
+            }
         }
     }
-}
     
     private void OnCollisionStay2D(Collision2D collision)
     {
@@ -420,12 +425,14 @@ public class PlayerCollisionController : MonoBehaviour
         {
             jumpController.CancelJumpCharge();
         }
+        
+        Debug.Log("Collision Exit - Current Velocity: " + rb.velocity);
     }
     
     public bool IsGrounded() { return isGrounded; }
     public bool IsOnSlope() { return onSlope; }
     public bool IsOnIce() { return isOnIce; }
-    public bool IsNearEdge() { return isNearEdge; } // New accessor
+    public bool IsCollidingWithWall() { return isCollidingWithWall; }
     
     public void SetOnIce(bool onIce) { isOnIce = onIce; }
     public void SetJumping(bool jumping) { isJumping = jumping; }
@@ -437,12 +444,10 @@ public class PlayerCollisionController : MonoBehaviour
             Gizmos.color = Color.green;
             Vector2 boxCenter = (Vector2)transform.position + groundCheckBoxOffset;
             Gizmos.DrawWireCube(boxCenter, groundCheckBoxSize);
-            Gizmos.DrawWireSphere(groundCheckPoint.position, groundDetectionRadius);
         }
         
         if (playerCollider != null && Application.isPlaying)
         {
-            // Draw ground check rays
             float width = playerCollider.bounds.size.x;
             Vector2 center = transform.position;
             
@@ -450,40 +455,44 @@ public class PlayerCollisionController : MonoBehaviour
             {
                 float xOffset = (((float)i / (numberOfRays - 1)) - 0.5f) * raySpread * width;
                 Vector2 rayStart = center + new Vector2(xOffset, 0);
-                RaycastHit2D hit = Physics2D.Raycast(rayStart, Vector2.down, rayLength, groundLayer);
                 
-                Gizmos.color = hit ? Color.green : Color.red;
+                bool hitDetected = false;
+                Vector2 hitPoint = Vector2.zero;
+                
+                if (groundHits != null && i < groundHits.Length && groundHits[i].collider != null)
+                {
+                    hitDetected = true;
+                    hitPoint = groundHits[i].point;
+                }
+                else
+                {
+                    RaycastHit2D hit = Physics2D.Raycast(rayStart, Vector2.down, rayLength, groundLayer);
+                    hitDetected = hit.collider != null;
+                    if (hitDetected) hitPoint = hit.point;
+                }
+                
+                Gizmos.color = hitDetected ? Color.green : Color.red;
                 Gizmos.DrawLine(rayStart, rayStart + Vector2.down * rayLength);
-                if (hit)
+                
+                if (hitDetected)
                 {
                     Gizmos.color = Color.yellow;
-                    Gizmos.DrawWireSphere(hit.point, 0.1f);
+                    Gizmos.DrawWireSphere(hitPoint, 0.1f);
                 }
             }
             
-            // Draw edge detection circles if in play mode
-            if (isGrounded)
+            if (rb != null && rb.velocity.y < 0)
             {
-                Vector2 centerPoint = (Vector2)transform.position + groundCheckBoxOffset;
-                float checkWidth = playerCollider.bounds.size.x * 0.8f;
-                
-                Vector2 leftPoint = centerPoint - new Vector2(checkWidth/2, 0);
-                Vector2 rightPoint = centerPoint + new Vector2(checkWidth/2, 0);
-                
-                bool groundAtLeft = Physics2D.CircleCast(leftPoint, edgeCheckRadius, Vector2.down, 0.2f, groundLayer);
-                bool groundAtRight = Physics2D.CircleCast(rightPoint, edgeCheckRadius, Vector2.down, 0.2f, groundLayer);
-                
-                Gizmos.color = groundAtLeft ? Color.green : Color.red;
-                Gizmos.DrawWireSphere(leftPoint + Vector2.down * 0.1f, edgeCheckRadius);
-                
-                Gizmos.color = groundAtRight ? Color.green : Color.red;
-                Gizmos.DrawWireSphere(rightPoint + Vector2.down * 0.1f, edgeCheckRadius);
-                
-                if (isNearEdge)
-                {
-                    Gizmos.color = edgeGraceTimer > 0 ? Color.yellow : Color.magenta;
-                    Gizmos.DrawWireCube(centerPoint, new Vector2(playerCollider.bounds.size.x, 0.05f));
-                }
+                Gizmos.color = Color.cyan;
+                Vector2 predictiveStart = transform.position;
+                float checkDistance = predictiveRaycastDistance + (Mathf.Abs(rb.velocity.y) * 0.05f);
+                Gizmos.DrawLine(predictiveStart, predictiveStart + Vector2.down * checkDistance);
+            }
+            
+            if (isCollidingWithWall)
+            {
+                Gizmos.color = Color.red;
+                Gizmos.DrawWireSphere(transform.position, 0.5f);
             }
         }
     }
