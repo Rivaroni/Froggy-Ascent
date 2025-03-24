@@ -30430,7 +30430,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 64
   groundCheckPoint: {fileID: 78210141}
-  groundCheckBoxSize: {x: 1, y: 0.35}
+  groundCheckBoxSize: {x: 0.9, y: 0.3}
   groundCheckBoxOffset: {x: 0, y: -0.49}
   wallCheckDistance: 0.55
   wallRayCount: 3

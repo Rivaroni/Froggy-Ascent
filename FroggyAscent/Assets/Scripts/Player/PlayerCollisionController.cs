@@ -120,222 +120,232 @@ private void LateUpdate()
 }
     
     public void CheckGrounded()
+{
+    bool wasGrounded = isGrounded;
+    
+    Vector2 boxCenter = (Vector2)transform.position + groundCheckBoxOffset;
+    bool hitGround = false;
+    
+    Vector2 boxLeft = boxCenter - new Vector2(groundCheckBoxSize.x / 2, 0);
+    Vector2 boxRight = boxCenter + new Vector2(groundCheckBoxSize.x / 2, 0);
+    
+    float dynamicDistance = 0.15f;
+    
+    float maxGroundCheckDistance = 0.35f;
+    
+    if (rb.velocity.y < -1f)
     {
-        bool wasGrounded = isGrounded;
-        
-        Vector2 boxCenter = (Vector2)transform.position + groundCheckBoxOffset;
-        bool hitGround = false;
-        
-        Vector2 boxLeft = boxCenter - new Vector2(groundCheckBoxSize.x / 2, 0);
-        Vector2 boxRight = boxCenter + new Vector2(groundCheckBoxSize.x / 2, 0);
-        
-        float dynamicDistance = 0.15f;
-        if (rb.velocity.y < -1f)
+        dynamicDistance = Mathf.Min(0.15f + (Mathf.Abs(rb.velocity.y) * 0.02f), maxGroundCheckDistance);
+    }
+    
+    RaycastHit2D hitCenter = Physics2D.CircleCast(boxCenter, groundDetectionRadius, Vector2.down, dynamicDistance, groundLayer);
+    RaycastHit2D hitLeft = Physics2D.CircleCast(boxLeft, groundDetectionRadius, Vector2.down, dynamicDistance, groundLayer);
+    RaycastHit2D hitRight = Physics2D.CircleCast(boxRight, groundDetectionRadius, Vector2.down, dynamicDistance, groundLayer);
+    
+    bool validGroundFound = false;
+    
+    if (hitCenter.collider != null)
+    {
+        float upDot = Vector2.Dot(hitCenter.normal, Vector2.up);
+        if (upDot > 0.7f) validGroundFound = true;
+        else if (hitCenter.collider.CompareTag("Slope")) onSlope = true;
+    }
+    
+    if (hitLeft.collider != null && !validGroundFound)
+    {
+        float upDot = Vector2.Dot(hitLeft.normal, Vector2.up);
+        if (upDot > 0.7f) validGroundFound = true;
+        else if (hitLeft.collider.CompareTag("Slope")) onSlope = true;
+    }
+    
+    if (hitRight.collider != null && !validGroundFound)
+    {
+        float upDot = Vector2.Dot(hitRight.normal, Vector2.up);
+        if (upDot > 0.7f) validGroundFound = true;
+        else if (hitRight.collider.CompareTag("Slope")) onSlope = true;
+    }
+    
+    if (validGroundFound)
+    {
+        isGrounded = true;
+        hitGround = true;
+        onSlope = false;
+    }
+    else if (onSlope)
+    {
+        isGrounded = false;
+        hitGround = true;
+    }
+    else
+    {
+        isGrounded = false;
+        onSlope = false;
+    }
+
+    if (icePhysicsController.IsOnIce() && wasGrounded)
+    {
+        if (!isGrounded && Mathf.Abs(rb.velocity.y) < 0.2f)
         {
-            dynamicDistance = 0.15f + (Mathf.Abs(rb.velocity.y) * 0.05f);
-        }
-        
-        RaycastHit2D hitCenter = Physics2D.CircleCast(boxCenter, groundDetectionRadius, Vector2.down, dynamicDistance, groundLayer);
-        RaycastHit2D hitLeft = Physics2D.CircleCast(boxLeft, groundDetectionRadius, Vector2.down, dynamicDistance, groundLayer);
-        RaycastHit2D hitRight = Physics2D.CircleCast(boxRight, groundDetectionRadius, Vector2.down, dynamicDistance, groundLayer);
-        
-        bool validGroundFound = false;
-        
-        if (hitCenter.collider != null)
-        {
-            float upDot = Vector2.Dot(hitCenter.normal, Vector2.up);
-            if (upDot > 0.7f) validGroundFound = true;
-            else if (hitCenter.collider.CompareTag("Slope")) onSlope = true;
-        }
-        
-        if (hitLeft.collider != null && !validGroundFound)
-        {
-            float upDot = Vector2.Dot(hitLeft.normal, Vector2.up);
-            if (upDot > 0.7f) validGroundFound = true;
-            else if (hitLeft.collider.CompareTag("Slope")) onSlope = true;
-        }
-        
-        if (hitRight.collider != null && !validGroundFound)
-        {
-            float upDot = Vector2.Dot(hitRight.normal, Vector2.up);
-            if (upDot > 0.7f) validGroundFound = true;
-            else if (hitRight.collider.CompareTag("Slope")) onSlope = true;
-        }
-        
-        if (validGroundFound)
-        {
-            isGrounded = true;
-            hitGround = true;
-            onSlope = false;
-        }
-        else if (onSlope)
-        {
-            isGrounded = false;
-            hitGround = true;
-        }
-        else
-        {
-            isGrounded = false;
-            onSlope = false;
-        }
-        
-        if (icePhysicsController.IsOnIce())
-        {
-            if (!isGrounded && wasGrounded && Mathf.Abs(rb.velocity.y) < 0.2f)
+            float iceCheckDistance = 0.2f;
+            RaycastHit2D iceCheck = Physics2D.CircleCast(transform.position, groundDetectionRadius, Vector2.down, iceCheckDistance);
+            if (iceCheck.collider != null && iceCheck.collider.CompareTag("Slippery"))
             {
-                RaycastHit2D iceCheck = Physics2D.CircleCast(transform.position, groundDetectionRadius, Vector2.down, 0.3f);
-                if (iceCheck.collider != null && iceCheck.collider.CompareTag("Slippery"))
+                float upDot = Vector2.Dot(iceCheck.normal, Vector2.up);
+                if (upDot > 0.7f)
                 {
-                    float upDot = Vector2.Dot(iceCheck.normal, Vector2.up);
-                    if (upDot > 0.7f)
-                    {
-                        isGrounded = true;
-                    }
+                    isGrounded = true;
                 }
             }
         }
-        
-        animationController.SetGrounded(isGrounded);
-        
-        if (isGrounded && !jumpController.IsChargingJump())
+    }
+    
+    animationController.SetGrounded(isGrounded);
+    
+    if (isGrounded && !jumpController.IsChargingJump())
+    {
+        animationController.ResetCancelJumpChargeTrigger();
+    }
+    
+    if (isGrounded && onSlope && jumpController.IsChargingJump())
+    {
+        jumpController.CancelJumpCharge();
+    }
+    
+    bool groundBelow = CheckGroundBelow();
+    
+    if (rb.velocity.y < 0)
+    {
+        if (groundBelow || isGrounded)
         {
-            animationController.ResetCancelJumpChargeTrigger();
-        }
-        
-        if (isGrounded && onSlope && jumpController.IsChargingJump())
-        {
-            jumpController.CancelJumpCharge();
-        }
-        
-        bool groundBelow = CheckGroundBelow();
-        
-        if (rb.velocity.y < 0)
-        {
-            if (groundBelow || isGrounded)
-            {
-                if (!isCollidingWithWall)
-                {
-                    SwitchToNormalMaterial();
-                }
-            }
-            else if (!isGrounded && isJumping)
-            {
-                if (jumpController.IsVerticalJump() && !isCollidingWithCeiling)
-                {
-                    SwitchToNormalMaterial();
-                }
-                else if (!jumpController.IsVerticalJump() || isCollidingWithCeiling)
-                {
-                    SwitchToBounceMaterial();
-                }
-            }
-        }
-        
-        if (isCollidingWithWall && !isGrounded)
-        {
-            bool movingIntoWall = (collidingLeft && rb.velocity.x < -0.5f) || (collidingRight && rb.velocity.x > 0.5f);
-            
-            if (jumpController.IsVerticalJump() && !isCollidingWithCeiling)
-            {
-                SwitchToNormalMaterial();
-            }
-            else if (movingIntoWall && Mathf.Abs(rb.velocity.x) > 2f)
-            {
-                SwitchToBounceMaterial();
-                animationController.SetHit(true);
-            }
-        }
-        
-        jumpController.SetGroundedState(isGrounded);
-        movementController.SetGroundedState(isGrounded);
-        movementController.SetOnSlope(onSlope);
-        
-        if (isGrounded && !wasGrounded && !isOnIce)
-        {
-            rb.velocity = new Vector2(0f, rb.velocity.y);
-            isJumping = false;
-            
-            if (jumpController.IsChargingJump())
-            {
-                jumpController.CancelJumpCharge();
-            }
-            
-            animationController.SetHit(false);
-            
             if (!isCollidingWithWall)
             {
                 SwitchToNormalMaterial();
             }
-            
-            if (bounceMat != null)
-                bounceMat.bounciness = minBounce;
+        }
+        else if (!isGrounded && isJumping)
+        {
+            if (jumpController.IsVerticalJump() && !isCollidingWithCeiling)
+            {
+                SwitchToNormalMaterial();
+            }
+            else if (!jumpController.IsVerticalJump() || isCollidingWithCeiling)
+            {
+                SwitchToBounceMaterial();
+            }
         }
     }
     
-    public bool CheckGroundBelow()
+    if (isCollidingWithWall && !isGrounded)
     {
-        float width = playerCollider.bounds.size.x;
-        Vector2 center = transform.position;
+        bool movingIntoWall = (collidingLeft && rb.velocity.x < -0.5f) || (collidingRight && rb.velocity.x > 0.5f);
         
-        bool foundGround = false;
-        float dynamicRayLength = rayLength;
-        
-        if (rb.velocity.y < -1f)
+        if (jumpController.IsVerticalJump() && !isCollidingWithCeiling)
         {
-            dynamicRayLength = rayLength + (Mathf.Abs(rb.velocity.y) * 0.15f);
+            SwitchToNormalMaterial();
+        }
+        else if (movingIntoWall && Mathf.Abs(rb.velocity.x) > 2f)
+        {
+            SwitchToBounceMaterial();
+            animationController.SetHit(true);
+        }
+    }
+    
+    jumpController.SetGroundedState(isGrounded);
+    movementController.SetGroundedState(isGrounded);
+    movementController.SetOnSlope(onSlope);
+    
+    if (isGrounded && !wasGrounded && !isOnIce)
+    {
+        rb.velocity = new Vector2(0f, rb.velocity.y);
+        isJumping = false;
+        
+        if (jumpController.IsChargingJump())
+        {
+            jumpController.CancelJumpCharge();
         }
         
-        for (int i = 0; i < numberOfRays; i++)
+        animationController.SetHit(false);
+        
+        if (!isCollidingWithWall)
         {
-            float xOffset = (((float)i / (numberOfRays - 1)) - 0.5f) * raySpread * width;
-            Vector2 rayStart = center + new Vector2(xOffset, 0);
-            RaycastHit2D hit = Physics2D.CircleCast(rayStart, groundDetectionRadius, Vector2.down, dynamicRayLength, groundLayer);
-            
-            Debug.DrawRay(rayStart, Vector2.down * dynamicRayLength, hit.collider ? Color.green : Color.red);
-            
-            if (hit.collider != null)
+            SwitchToNormalMaterial();
+        }
+        
+        if (bounceMat != null)
+            bounceMat.bounciness = minBounce;
+    }
+}
+    
+   public bool CheckGroundBelow()
+{
+    float width = playerCollider.bounds.size.x;
+    Vector2 center = transform.position;
+    
+    bool foundGround = false;
+    
+    float dynamicRayLength = rayLength;
+    
+    float maxRayLength = rayLength * 1.5f;
+    
+    if (rb.velocity.y < -1f)
+    {
+        dynamicRayLength = Mathf.Min(rayLength + (Mathf.Abs(rb.velocity.y) * 0.05f), maxRayLength);
+    }
+    
+    for (int i = 0; i < numberOfRays; i++)
+    {
+        float xOffset = (((float)i / (numberOfRays - 1)) - 0.5f) * raySpread * width;
+        Vector2 rayStart = center + new Vector2(xOffset, 0);
+        RaycastHit2D hit = Physics2D.CircleCast(rayStart, groundDetectionRadius, Vector2.down, dynamicRayLength, groundLayer);
+        
+        Debug.DrawRay(rayStart, Vector2.down * dynamicRayLength, hit.collider ? Color.green : Color.red);
+        
+        if (hit.collider != null)
+        {
+            float upDot = Vector2.Dot(hit.normal, Vector2.up);
+            if (upDot > 0.7f)
             {
-                float upDot = Vector2.Dot(hit.normal, Vector2.up);
-                if (upDot > 0.7f)
+                foundGround = true;
+                if (hit.distance < 0.5f)
+                {
+                    SwitchToNormalMaterial();
+                }
+                break;
+            }
+        }
+    }
+    
+    if (!foundGround && rb.velocity.y < -1f)
+    {
+        Vector2 predictiveRayStart = center + new Vector2(0, 0);
+        
+        float predictiveLength = Mathf.Min(dynamicRayLength + (Mathf.Abs(rb.velocity.y) * 0.1f), maxRayLength * 1.2f);
+        float predictiveRadius = groundDetectionRadius * (1.0f + (Mathf.Abs(rb.velocity.y) * 0.05f));
+        
+        predictiveRadius = Mathf.Min(predictiveRadius, groundDetectionRadius * 1.5f);
+        
+        RaycastHit2D predictiveHit = Physics2D.CircleCast(predictiveRayStart, predictiveRadius, Vector2.down, predictiveLength, groundLayer);
+        
+        if (predictiveHit.collider != null)
+        {
+            float upDot = Vector2.Dot(predictiveHit.normal, Vector2.up);
+            if (upDot > 0.7f)
+            {
+                float distance = predictiveHit.distance;
+                if (distance < rayLength * 1.2f)
                 {
                     foundGround = true;
-                    if (hit.distance < 0.5f)
+                    if (distance < 0.8f)
                     {
                         SwitchToNormalMaterial();
                     }
-                    break;
                 }
             }
         }
-        
-        if (!foundGround && rb.velocity.y < -1f)
-        {
-            Vector2 predictiveRayStart = center + new Vector2(0, 0);
-            float predictiveLength = dynamicRayLength + (Mathf.Abs(rb.velocity.y) * 0.15f);
-            float predictiveRadius = groundDetectionRadius * (1.0f + (Mathf.Abs(rb.velocity.y) * 0.1f));
-            
-            RaycastHit2D predictiveHit = Physics2D.CircleCast(predictiveRayStart, predictiveRadius, Vector2.down, predictiveLength, groundLayer);
-            
-            if (predictiveHit.collider != null)
-            {
-                float upDot = Vector2.Dot(predictiveHit.normal, Vector2.up);
-                if (upDot > 0.7f)
-                {
-                    float distance = predictiveHit.distance;
-                    if (distance < rayLength * 1.5f)
-                    {
-                        foundGround = true;
-                        if (distance < 0.8f)
-                        {
-                            SwitchToNormalMaterial();
-                        }
-                    }
-                }
-            }
-        }
-        
-        return foundGround;
     }
+    
+    return foundGround;
+}
     
     private void CheckWallCollision()
     {
