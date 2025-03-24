@@ -37,6 +37,7 @@ public class PlayerCollisionController : MonoBehaviour
     private bool collidingLeft;
     private bool collidingRight;
     private bool wasJumping;
+    private bool forceVerticalJumpMode;
     
     private Collider2D playerCollider;
     private Rigidbody2D rb;
@@ -70,10 +71,28 @@ public class PlayerCollisionController : MonoBehaviour
     {
         CheckWallCollision();
         
-        if (wasJumping && jumpController.IsJumping() && isCollidingWithWall && !isGrounded)
+        if (jumpController.IsJumping())
         {
-            animationController.SetHit(true);
-            SwitchToBounceMaterial();
+            if (jumpController.IsVerticalJump() || forceVerticalJumpMode)
+            {
+                SwitchToNormalMaterial();
+                
+                if (rb != null && (isCollidingWithWall || forceVerticalJumpMode))
+                {
+                    Vector2 currentVel = rb.velocity;
+                    rb.velocity = new Vector2(0f, currentVel.y);
+                }
+            }
+            else if (isCollidingWithWall && !isGrounded)
+            {
+                animationController.SetHit(true);
+                SwitchToBounceMaterial();
+            }
+        }
+        
+        if (isGrounded && forceVerticalJumpMode)
+        {
+            forceVerticalJumpMode = false;
         }
         
         wasJumping = jumpController.IsJumping();
@@ -180,13 +199,28 @@ public class PlayerCollisionController : MonoBehaviour
             }
             else if (!isGrounded && isJumping)
             {
-                SwitchToBounceMaterial();
+                // Never apply bounce material for vertical jumps against walls
+                if (jumpController.IsVerticalJump() && isCollidingWithWall)
+                {
+                    SwitchToNormalMaterial();
+                }
+                else if (!jumpController.IsVerticalJump() || !isCollidingWithWall)
+                {
+                    SwitchToBounceMaterial();
+                }
             }
         }
         
-        if (isCollidingWithWall && Mathf.Abs(rb.velocity.x) > 2f)
+        if (isCollidingWithWall && !isGrounded)
         {
-            if ((collidingLeft && rb.velocity.x < -0.5f) || (collidingRight && rb.velocity.x > 0.5f))
+            bool movingIntoWall = (collidingLeft && rb.velocity.x < -0.5f) || (collidingRight && rb.velocity.x > 0.5f);
+            
+            // For vertical jumps, always use normal material against walls
+            if (jumpController.IsVerticalJump())
+            {
+                SwitchToNormalMaterial();
+            }
+            else if (movingIntoWall && Mathf.Abs(rb.velocity.x) > 2f)
             {
                 SwitchToBounceMaterial();
                 animationController.SetHit(true);
@@ -327,14 +361,26 @@ public class PlayerCollisionController : MonoBehaviour
         
         if (!wasCollidingWithWall && isCollidingWithWall && !isGrounded)
         {
-            animationController.SetHit(true);
+            bool isVerticalJump = jumpController.IsVerticalJump();
+            if (!isVerticalJump)
+            {
+                animationController.SetHit(true);
+            }
+            else
+            {
+                SwitchToNormalMaterial();
+            }
         }
         
         if (isCollidingWithWall && !isGrounded)
         {
             bool movingIntoWall = (collidingLeft && rb.velocity.x < -1f) || (collidingRight && rb.velocity.x > 1f);
             
-            if (movingIntoWall)
+            if (jumpController.IsVerticalJump())
+            {
+                SwitchToNormalMaterial();
+            }
+            else if (movingIntoWall)
             {
                 SwitchToBounceMaterial();
                 animationController.SetHit(true);
@@ -346,9 +392,11 @@ public class PlayerCollisionController : MonoBehaviour
     {
         if (isOnIce) return;
         
-        if (jumpController.IsJumping() && !isGrounded && rb.velocity.y > 0) return;
+
+        if (jumpController.IsJumping() && !isGrounded && rb.velocity.y > 0 && 
+            !jumpController.IsVerticalJump() && !isCollidingWithWall) return;
         
-        if (isCollidingWithWall)
+        if (isCollidingWithWall && !jumpController.IsVerticalJump())
         {
             if ((collidingLeft && rb.velocity.x < -1f) || (collidingRight && rb.velocity.x > 1f))
             {
@@ -365,6 +413,12 @@ public class PlayerCollisionController : MonoBehaviour
     public void SwitchToBounceMaterial()
     {
         if (isOnIce) return;
+        
+        if (jumpController != null && (jumpController.IsVerticalJump() || forceVerticalJumpMode)) 
+        {
+            SwitchToNormalMaterial();
+            return;
+        }
         
         if (bounceMat != null && playerCollider.sharedMaterial != bounceMat)
         {
@@ -384,6 +438,13 @@ public class PlayerCollisionController : MonoBehaviour
     {
         if (isOnIce) return;
         
+        // Never apply bounce for vertical jumps against walls
+        if (jumpController != null && jumpController.IsVerticalJump() && isCollidingWithWall) 
+        {
+            SwitchToNormalMaterial();
+            return;
+        }
+        
         if (bounceMat != null)
         {
             bounceMat.bounciness = bounciness;
@@ -396,6 +457,16 @@ public class PlayerCollisionController : MonoBehaviour
         if (bounceMat != null)
         {
             bounceMat.bounciness = bounciness;
+        }
+    }
+    
+    public void ForceVerticalJumpMode(bool enable)
+    {
+        forceVerticalJumpMode = enable;
+        
+        if (enable)
+        {
+            SwitchToNormalMaterial();
         }
     }
     
@@ -432,7 +503,9 @@ public class PlayerCollisionController : MonoBehaviour
             jumpController.CancelJumpCharge();
         }
         
-        if (!isGrounded)
+        bool isVerticalJump = jumpController.IsVerticalJump();
+        
+        if (!isGrounded && !isVerticalJump)
         {
             animationController.SetHit(true);
         }
@@ -448,7 +521,12 @@ public class PlayerCollisionController : MonoBehaviour
                 bool movingIntoWall = (collidingLeft && rb.velocity.x < -0.5f) || 
                                      (collidingRight && rb.velocity.x > 0.5f);
                 
-                if (movingIntoWall && Mathf.Abs(rb.velocity.x) > 2f)
+                if (isVerticalJump)
+                {
+                    SwitchToNormalMaterial();
+                    return;
+                }
+                else if (movingIntoWall && Mathf.Abs(rb.velocity.x) > 2f)
                 {
                     SwitchToBounceMaterial();
                     return;
@@ -490,10 +568,25 @@ public class PlayerCollisionController : MonoBehaviour
         }
         
         if (((1 << collision.gameObject.layer) & groundLayer) != 0 && 
-            !isGrounded && jumpController.IsJumping() && isCollidingWithWall)
+            !isGrounded && jumpController.IsJumping())
         {
-            animationController.SetHit(true);
-            SwitchToBounceMaterial();
+            bool isVerticalJump = jumpController.IsVerticalJump() || forceVerticalJumpMode;
+            
+            if (isVerticalJump)
+            {
+                SwitchToNormalMaterial();
+                
+                if (rb != null)
+                {
+                    Vector2 currentVel = rb.velocity;
+                    rb.velocity = new Vector2(0f, currentVel.y);
+                }
+            }
+            else if (isCollidingWithWall)
+            {
+                animationController.SetHit(true);
+                SwitchToBounceMaterial();
+            }
         }
     }
     

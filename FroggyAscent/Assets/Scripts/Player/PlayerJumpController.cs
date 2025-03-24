@@ -25,6 +25,7 @@ public class PlayerJumpController : MonoBehaviour
     private bool isJumping = false;
     private bool jumpPending = false;
     private Vector2 pendingJumpVelocity = Vector2.zero;
+    private bool isVerticalJump = false;
 
     private PlayerMovementController movementController;
     private PlayerAnimationController animationController;
@@ -67,6 +68,11 @@ public class PlayerJumpController : MonoBehaviour
             icePhysicsController.CompletelyDisableIcePhysics();
             
             collisionController.SetOnIce(false);
+            
+            if (isVerticalJump && collisionController.IsCollidingWithWall())
+            {
+                collisionController.SwitchToNormalMaterial();
+            }
         }
     }
 
@@ -78,6 +84,11 @@ public class PlayerJumpController : MonoBehaviour
     public bool IsGrounded()
     {
         return isGrounded;
+    }
+    
+    public bool IsVerticalJump()
+    {
+        return isVerticalJump;
     }
 
     public void ProcessJumpInput(bool jumpButtonDown, bool jumpButtonHeld, bool jumpButtonUp, float horizontalInput)
@@ -128,8 +139,9 @@ public class PlayerJumpController : MonoBehaviour
         animationController.SetHit(false);
 
         storedHorizontalInput = horizontalInput;
+        isVerticalJump = Mathf.Approximately(horizontalInput, 0f);
 
-        if (!Mathf.Approximately(horizontalInput, 0f))
+        if (!isVerticalJump)
         {
             bufferedHorizontalInput = horizontalInput;
             inputBufferTimer = inputBufferDuration;
@@ -149,7 +161,15 @@ public class PlayerJumpController : MonoBehaviour
         jumpUIController.UpdateJumpArrows(isChargingJump, storedHorizontalInput, jumpForce);
         
         movementController.SetChargingJump(true);
-        collisionController.ApplyBounceMaterial(minBounce);
+        
+        if (!(isVerticalJump && collisionController.IsCollidingWithWall()))
+        {
+            collisionController.ApplyBounceMaterial(minBounce);
+        }
+        else
+        {
+            collisionController.SwitchToNormalMaterial();
+        }
 
         bool isOnIce = icePhysicsController.IsOnIce();
         if (!isOnIce)
@@ -168,6 +188,7 @@ public class PlayerJumpController : MonoBehaviour
             bufferedHorizontalInput = horizontalInput;
             inputBufferTimer = inputBufferDuration;
             storedHorizontalInput = horizontalInput;
+            isVerticalJump = false;
 
             if (horizontalInput * direction < 0)
             {
@@ -177,10 +198,12 @@ public class PlayerJumpController : MonoBehaviour
         else if (inputBufferTimer > 0f)
         {
             storedHorizontalInput = bufferedHorizontalInput;
+            isVerticalJump = Mathf.Approximately(storedHorizontalInput, 0f);
         }
         else
         {
             storedHorizontalInput = 0f;
+            isVerticalJump = true;
         }
 
         bool isOnIce = icePhysicsController.IsOnIce();
@@ -193,8 +216,16 @@ public class PlayerJumpController : MonoBehaviour
         {
             float r = Mathf.Clamp01((jumpForce - minJumpForce) / (maxJumpForce - minJumpForce));
             float bounciness = Mathf.Lerp(minBounce, maxBounce, r);
-            collisionController.SetBounciness(bounciness);
-            collisionController.SwitchToBounceMaterial();
+            
+            if (!(isVerticalJump && collisionController.IsCollidingWithWall()))
+            {
+                collisionController.SetBounciness(bounciness);
+                collisionController.SwitchToBounceMaterial();
+            }
+            else
+            {
+                collisionController.SwitchToNormalMaterial();
+            }
         }
 
         jumpUIController.UpdateJumpArrows(isChargingJump, storedHorizontalInput, jumpForce);
@@ -233,11 +264,19 @@ public class PlayerJumpController : MonoBehaviour
             {
                 float preservedVelocity = iceVelocity.x * 0.7f;
                 horizontalVelocity = preservedVelocity;
+                isVerticalJump = false;
             }
         }
 
         pendingJumpVelocity = new Vector2(horizontalVelocity, verticalVelocity);
         jumpPending = true;
+        isVerticalJump = Mathf.Abs(horizontalVelocity) < 0.5f;
+
+        // If this is a vertical jump against a wall, force normal material
+        if (isVerticalJump && collisionController.IsCollidingWithWall())
+        {
+            collisionController.SwitchToNormalMaterial();
+        }
 
         jumpForce = 0f;
         isChargingJump = false;
@@ -252,6 +291,7 @@ public class PlayerJumpController : MonoBehaviour
 
         isChargingJump = false;
         jumpForce = 0f;
+        isVerticalJump = false;
 
         jumpUIController.HideJumpArrows();
 
@@ -274,6 +314,7 @@ public class PlayerJumpController : MonoBehaviour
             }
             
             isJumping = false;
+            isVerticalJump = false;
             
             if (isChargingJump)
             {
