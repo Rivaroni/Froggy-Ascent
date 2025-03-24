@@ -30222,7 +30222,7 @@ Transform:
   m_GameObject: {fileID: 1944464468}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -22, z: 0}
+  m_LocalPosition: {x: 0, y: 68, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -30328,7 +30328,7 @@ SpringJoint2D:
   m_Anchor: {x: 0, y: 0}
   m_ConnectedAnchor: {x: 0, y: 0}
   m_AutoConfigureDistance: 1
-  m_Distance: 22
+  m_Distance: 68
   m_DampingRatio: 1
   m_Frequency: 1
 --- !u!114 &1944464482
@@ -30349,8 +30349,8 @@ MonoBehaviour:
   verticalJumpMultiplier: 1.75
   horizontalJumpMultiplier: 1.6
   baseHorizontalVelocity: 6
-  minBounce: 0.25
-  maxBounce: 0.62
+  minBounce: 0.6
+  maxBounce: 0.8
   inputBufferDuration: 0.2
 --- !u!114 &1944464483
 MonoBehaviour:
@@ -30432,7 +30432,7 @@ MonoBehaviour:
   groundCheckPoint: {fileID: 78210141}
   groundCheckBoxSize: {x: 0.9, y: 0.3}
   groundCheckBoxOffset: {x: 0, y: -0.49}
-  wallCheckDistance: 0.55
+  wallCheckDistance: 0.59
   wallRayCount: 3
   wallRaySpacing: 0.2
   ceilingCheckDistance: 0.15
@@ -30443,8 +30443,8 @@ MonoBehaviour:
   slopeMat: {fileID: 6200000, guid: 8c4edbb01c7d44960911ce67233b8faa, type: 2}
   slopeThreshold: 1
   slopeSlideForce: 0
-  minBounce: 0.25
-  maxBounce: 0.6
+  minBounce: 0.6
+  maxBounce: 0.8
 --- !u!114 &1944464487
 MonoBehaviour:
   m_ObjectHideFlags: 0
