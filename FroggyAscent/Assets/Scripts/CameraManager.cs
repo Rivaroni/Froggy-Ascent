@@ -172,7 +172,7 @@ public class CameraManager : MonoBehaviour
     {
         if (virtualCamera != null)
         {
-            virtualCamera.transform.position = originalCameraPosition;
+            virtualCamera.transform.position = new Vector3(0,-8.5f,0);
         }
     }
 

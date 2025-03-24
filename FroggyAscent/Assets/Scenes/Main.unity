@@ -30424,13 +30424,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   rayLength: 1
   numberOfRays: 11
-  raySpread: 1
+  raySpread: 1.2
   groundDetectionRadius: 0.06
   groundLayer:
     serializedVersion: 2
     m_Bits: 64
   groundCheckPoint: {fileID: 78210141}
-  groundCheckBoxSize: {x: 0.9, y: 0.3}
+  groundCheckBoxSize: {x: 0.9, y: 0.27}
   groundCheckBoxOffset: {x: 0, y: -0.49}
   wallCheckDistance: 0.59
   wallRayCount: 3

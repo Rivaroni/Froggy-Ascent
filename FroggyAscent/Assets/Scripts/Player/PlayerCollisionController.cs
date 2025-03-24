@@ -135,7 +135,6 @@ private void LateUpdate()
     bool wasGrounded = isGrounded;
     
     Vector2 boxCenter = (Vector2)transform.position + groundCheckBoxOffset;
-    bool hitGround = false;
     
     Vector2 boxLeft = boxCenter - new Vector2(groundCheckBoxSize.x / 2, 0);
     Vector2 boxRight = boxCenter + new Vector2(groundCheckBoxSize.x / 2, 0);
@@ -179,13 +178,11 @@ private void LateUpdate()
     if (validGroundFound)
     {
         isGrounded = true;
-        hitGround = true;
         onSlope = false;
     }
     else if (onSlope)
     {
         isGrounded = false;
-        hitGround = true;
     }
     else
     {
