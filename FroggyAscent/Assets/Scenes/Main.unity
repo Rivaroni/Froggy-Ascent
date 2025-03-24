@@ -30297,7 +30297,7 @@ BoxCollider2D:
   m_IsTrigger: 0
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0.0009999871, y: -0.05842781}
+  m_Offset: {x: 0.001000002, y: -0.05842781}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -30308,7 +30308,7 @@ BoxCollider2D:
     adaptiveTiling: 0
   m_AutoTiling: 0
   serializedVersion: 2
-  m_Size: {x: 0.8854128, y: 0.9635124}
+  m_Size: {x: 0.8724495, y: 0.9635124}
   m_EdgeRadius: 0.00000001
 --- !u!231 &1944464481
 SpringJoint2D:
@@ -30422,16 +30422,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 75d04ef9ca490488d92ce5512d974274, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  rayLength: 1.25
-  numberOfRays: 9
-  raySpread: 1.1
+  rayLength: 1
+  numberOfRays: 4
+  raySpread: 0.9
+  groundDetectionRadius: 0.05
   groundLayer:
     serializedVersion: 2
     m_Bits: 64
   groundCheckPoint: {fileID: 78210141}
   groundCheckBoxSize: {x: 0.895, y: 0.35}
   groundCheckBoxOffset: {x: 0, y: -0.49}
-  wallCheckDistance: 0.2
+  wallCheckDistance: 0.7
   wallRayCount: 3
   wallRaySpacing: 0.2
   bounceMat: {fileID: 6200000, guid: bb616e21039b74941a973c7eabf45d55, type: 2}

@@ -7,6 +7,7 @@ public class PlayerCollisionController : MonoBehaviour
     public float rayLength = 2f;
     public int numberOfRays = 5;
     public float raySpread = 0.4f;
+    public float groundDetectionRadius = 0.1f;
     public LayerMask groundLayer;
     public Transform groundCheckPoint;
     public Vector2 groundCheckBoxSize = new Vector2(1f, 0.1f);
@@ -35,6 +36,7 @@ public class PlayerCollisionController : MonoBehaviour
     private bool isCollidingWithWall;
     private bool collidingLeft;
     private bool collidingRight;
+    private bool wasJumping;
     
     private Collider2D playerCollider;
     private Rigidbody2D rb;
@@ -67,6 +69,14 @@ public class PlayerCollisionController : MonoBehaviour
     private void Update()
     {
         CheckWallCollision();
+        
+        if (wasJumping && jumpController.IsJumping() && isCollidingWithWall && !isGrounded)
+        {
+            animationController.SetHit(true);
+            SwitchToBounceMaterial();
+        }
+        
+        wasJumping = jumpController.IsJumping();
     }
     
     public void CheckGrounded()
@@ -79,26 +89,49 @@ public class PlayerCollisionController : MonoBehaviour
         Vector2 boxLeft = boxCenter - new Vector2(groundCheckBoxSize.x / 2, 0);
         Vector2 boxRight = boxCenter + new Vector2(groundCheckBoxSize.x / 2, 0);
         
-        RaycastHit2D hitCenter = Physics2D.Raycast(boxCenter, Vector2.down, 0.15f, groundLayer);
-        RaycastHit2D hitLeft = Physics2D.Raycast(boxLeft, Vector2.down, 0.15f, groundLayer);
-        RaycastHit2D hitRight = Physics2D.Raycast(boxRight, Vector2.down, 0.15f, groundLayer);
-        
-        if (hitCenter.collider != null || hitLeft.collider != null || hitRight.collider != null)
+        float dynamicDistance = 0.15f;
+        if (rb.velocity.y < -1f)
         {
+            dynamicDistance = 0.15f + (Mathf.Abs(rb.velocity.y) * 0.05f);
+        }
+        
+        RaycastHit2D hitCenter = Physics2D.CircleCast(boxCenter, groundDetectionRadius, Vector2.down, dynamicDistance, groundLayer);
+        RaycastHit2D hitLeft = Physics2D.CircleCast(boxLeft, groundDetectionRadius, Vector2.down, dynamicDistance, groundLayer);
+        RaycastHit2D hitRight = Physics2D.CircleCast(boxRight, groundDetectionRadius, Vector2.down, dynamicDistance, groundLayer);
+        
+        bool validGroundFound = false;
+        
+        if (hitCenter.collider != null)
+        {
+            float upDot = Vector2.Dot(hitCenter.normal, Vector2.up);
+            if (upDot > 0.7f) validGroundFound = true;
+            else if (hitCenter.collider.CompareTag("Slope")) onSlope = true;
+        }
+        
+        if (hitLeft.collider != null && !validGroundFound)
+        {
+            float upDot = Vector2.Dot(hitLeft.normal, Vector2.up);
+            if (upDot > 0.7f) validGroundFound = true;
+            else if (hitLeft.collider.CompareTag("Slope")) onSlope = true;
+        }
+        
+        if (hitRight.collider != null && !validGroundFound)
+        {
+            float upDot = Vector2.Dot(hitRight.normal, Vector2.up);
+            if (upDot > 0.7f) validGroundFound = true;
+            else if (hitRight.collider.CompareTag("Slope")) onSlope = true;
+        }
+        
+        if (validGroundFound)
+        {
+            isGrounded = true;
             hitGround = true;
-            
-            if ((hitCenter.collider != null && hitCenter.collider.CompareTag("Slope")) ||
-                (hitLeft.collider != null && hitLeft.collider.CompareTag("Slope")) ||
-                (hitRight.collider != null && hitRight.collider.CompareTag("Slope")))
-            {
-                onSlope = true;
-                isGrounded = false;
-            }
-            else
-            {
-                isGrounded = true;
-                onSlope = false;
-            }
+            onSlope = false;
+        }
+        else if (onSlope)
+        {
+            isGrounded = false;
+            hitGround = true;
         }
         else
         {
@@ -110,10 +143,14 @@ public class PlayerCollisionController : MonoBehaviour
         {
             if (!isGrounded && wasGrounded && Mathf.Abs(rb.velocity.y) < 0.2f)
             {
-                RaycastHit2D iceCheck = Physics2D.Raycast(transform.position, Vector2.down, 0.3f);
+                RaycastHit2D iceCheck = Physics2D.CircleCast(transform.position, groundDetectionRadius, Vector2.down, 0.3f);
                 if (iceCheck.collider != null && iceCheck.collider.CompareTag("Slippery"))
                 {
-                    isGrounded = true;
+                    float upDot = Vector2.Dot(iceCheck.normal, Vector2.up);
+                    if (upDot > 0.7f)
+                    {
+                        isGrounded = true;
+                    }
                 }
             }
         }
@@ -152,6 +189,7 @@ public class PlayerCollisionController : MonoBehaviour
             if ((collidingLeft && rb.velocity.x < -0.5f) || (collidingRight && rb.velocity.x > 0.5f))
             {
                 SwitchToBounceMaterial();
+                animationController.SetHit(true);
             }
         }
         
@@ -169,7 +207,6 @@ public class PlayerCollisionController : MonoBehaviour
                 jumpController.CancelJumpCharge();
             }
             
-            // Only reset Hit animation when we're grounded
             animationController.SetHit(false);
             
             if (!isCollidingWithWall)
@@ -188,19 +225,59 @@ public class PlayerCollisionController : MonoBehaviour
         Vector2 center = transform.position;
         
         bool foundGround = false;
+        float dynamicRayLength = rayLength;
+        
+        if (rb.velocity.y < -1f)
+        {
+            dynamicRayLength = rayLength + (Mathf.Abs(rb.velocity.y) * 0.15f);
+        }
         
         for (int i = 0; i < numberOfRays; i++)
         {
             float xOffset = (((float)i / (numberOfRays - 1)) - 0.5f) * raySpread * width;
             Vector2 rayStart = center + new Vector2(xOffset, 0);
-            RaycastHit2D hit = Physics2D.Raycast(rayStart, Vector2.down, rayLength, groundLayer);
+            RaycastHit2D hit = Physics2D.CircleCast(rayStart, groundDetectionRadius, Vector2.down, dynamicRayLength, groundLayer);
             
-            Debug.DrawRay(rayStart, Vector2.down * rayLength, hit.collider ? Color.green : Color.red);
+            Debug.DrawRay(rayStart, Vector2.down * dynamicRayLength, hit.collider ? Color.green : Color.red);
             
             if (hit.collider != null)
             {
-                foundGround = true;
-                break;
+                float upDot = Vector2.Dot(hit.normal, Vector2.up);
+                if (upDot > 0.7f)
+                {
+                    foundGround = true;
+                    if (hit.distance < 0.5f)
+                    {
+                        SwitchToNormalMaterial();
+                    }
+                    break;
+                }
+            }
+        }
+        
+        if (!foundGround && rb.velocity.y < -1f)
+        {
+            Vector2 predictiveRayStart = center + new Vector2(0, 0);
+            float predictiveLength = dynamicRayLength + (Mathf.Abs(rb.velocity.y) * 0.15f);
+            float predictiveRadius = groundDetectionRadius * (1.0f + (Mathf.Abs(rb.velocity.y) * 0.1f));
+            
+            RaycastHit2D predictiveHit = Physics2D.CircleCast(predictiveRayStart, predictiveRadius, Vector2.down, predictiveLength, groundLayer);
+            
+            if (predictiveHit.collider != null)
+            {
+                float upDot = Vector2.Dot(predictiveHit.normal, Vector2.up);
+                if (upDot > 0.7f)
+                {
+                    float distance = predictiveHit.distance;
+                    if (distance < rayLength * 1.5f)
+                    {
+                        foundGround = true;
+                        if (distance < 0.8f)
+                        {
+                            SwitchToNormalMaterial();
+                        }
+                    }
+                }
             }
         }
         
@@ -219,7 +296,7 @@ public class PlayerCollisionController : MonoBehaviour
         {
             float yOffset = (((float)i / (wallRayCount - 1)) - 0.5f) * wallRaySpacing * height;
             Vector2 rayStart = center + new Vector2(0, yOffset);
-            RaycastHit2D hit = Physics2D.Raycast(rayStart, Vector2.left, wallCheckDistance, groundLayer);
+            RaycastHit2D hit = Physics2D.CircleCast(rayStart, groundDetectionRadius, Vector2.left, wallCheckDistance, groundLayer);
             
             Debug.DrawRay(rayStart, Vector2.left * wallCheckDistance, hit.collider ? Color.red : Color.yellow);
             
@@ -234,7 +311,7 @@ public class PlayerCollisionController : MonoBehaviour
         {
             float yOffset = (((float)i / (wallRayCount - 1)) - 0.5f) * wallRaySpacing * height;
             Vector2 rayStart = center + new Vector2(0, yOffset);
-            RaycastHit2D hit = Physics2D.Raycast(rayStart, Vector2.right, wallCheckDistance, groundLayer);
+            RaycastHit2D hit = Physics2D.CircleCast(rayStart, groundDetectionRadius, Vector2.right, wallCheckDistance, groundLayer);
             
             Debug.DrawRay(rayStart, Vector2.right * wallCheckDistance, hit.collider ? Color.red : Color.yellow);
             
@@ -245,13 +322,22 @@ public class PlayerCollisionController : MonoBehaviour
             }
         }
         
+        bool wasCollidingWithWall = isCollidingWithWall;
         isCollidingWithWall = collidingLeft || collidingRight;
+        
+        if (!wasCollidingWithWall && isCollidingWithWall && !isGrounded)
+        {
+            animationController.SetHit(true);
+        }
         
         if (isCollidingWithWall && !isGrounded)
         {
-            if ((collidingLeft && rb.velocity.x < -1f) || (collidingRight && rb.velocity.x > 1f))
+            bool movingIntoWall = (collidingLeft && rb.velocity.x < -1f) || (collidingRight && rb.velocity.x > 1f);
+            
+            if (movingIntoWall)
             {
                 SwitchToBounceMaterial();
+                animationController.SetHit(true);
             }
         }
     }
@@ -346,7 +432,6 @@ public class PlayerCollisionController : MonoBehaviour
             jumpController.CancelJumpCharge();
         }
         
-        // Always set Hit animation when colliding with anything
         if (!isGrounded)
         {
             animationController.SetHit(true);
@@ -403,6 +488,13 @@ public class PlayerCollisionController : MonoBehaviour
             
             animationController.ResetJumpStartTrigger();
         }
+        
+        if (((1 << collision.gameObject.layer) & groundLayer) != 0 && 
+            !isGrounded && jumpController.IsJumping() && isCollidingWithWall)
+        {
+            animationController.SetHit(true);
+            SwitchToBounceMaterial();
+        }
     }
     
     private void OnCollisionExit2D(Collision2D collision)
@@ -453,14 +545,25 @@ public class PlayerCollisionController : MonoBehaviour
             float height = playerCollider.bounds.size.y;
             Vector2 center = transform.position;
             
+            float dynamicRayLength = rayLength;
+            float dynamicDetectionRadius = groundDetectionRadius;
+            
+            if (rb != null && rb.velocity.y < -1f)
+            {
+                dynamicRayLength = rayLength + (Mathf.Abs(rb.velocity.y) * 0.15f);
+                dynamicDetectionRadius = groundDetectionRadius * (1.0f + (Mathf.Abs(rb.velocity.y) * 0.1f));
+            }
+            
             for (int i = 0; i < numberOfRays; i++)
             {
                 float xOffset = (((float)i / (numberOfRays - 1)) - 0.5f) * raySpread * width;
                 Vector2 rayStart = center + new Vector2(xOffset, 0);
-                bool hitGround = Physics2D.Raycast(rayStart, Vector2.down, rayLength, groundLayer);
                 
-                Gizmos.color = hitGround ? Color.green : Color.red;
-                Gizmos.DrawLine(rayStart, rayStart + Vector2.down * rayLength);
+                Gizmos.color = Color.red;
+                Gizmos.DrawLine(rayStart, rayStart + Vector2.down * dynamicRayLength);
+                
+                Gizmos.color = Color.green;
+                Gizmos.DrawWireSphere(rayStart + Vector2.down * dynamicRayLength, dynamicDetectionRadius);
             }
             
             if (Application.isPlaying)
@@ -472,6 +575,7 @@ public class PlayerCollisionController : MonoBehaviour
                     
                     Gizmos.color = collidingLeft ? Color.red : Color.yellow;
                     Gizmos.DrawLine(rayStart, rayStart + Vector2.left * wallCheckDistance);
+                    Gizmos.DrawWireSphere(rayStart + Vector2.left * wallCheckDistance, groundDetectionRadius);
                 }
                 
                 for (int i = 0; i < wallRayCount; i++)
@@ -481,6 +585,7 @@ public class PlayerCollisionController : MonoBehaviour
                     
                     Gizmos.color = collidingRight ? Color.red : Color.yellow;
                     Gizmos.DrawLine(rayStart, rayStart + Vector2.right * wallCheckDistance);
+                    Gizmos.DrawWireSphere(rayStart + Vector2.right * wallCheckDistance, groundDetectionRadius);
                 }
                 
                 if (isCollidingWithWall)
@@ -488,6 +593,13 @@ public class PlayerCollisionController : MonoBehaviour
                     Gizmos.color = Color.red;
                     Gizmos.DrawWireSphere(transform.position, 0.3f);
                 }
+                
+                Vector2 predictiveRayStart = center;
+                float predictiveLength = dynamicRayLength + (Mathf.Abs(rb.velocity.y) * 0.15f);
+                
+                Gizmos.color = Color.cyan;
+                Gizmos.DrawLine(predictiveRayStart, predictiveRayStart + Vector2.down * predictiveLength);
+                Gizmos.DrawWireSphere(predictiveRayStart + Vector2.down * predictiveLength, dynamicDetectionRadius * 1.5f);
             }
         }
     }
