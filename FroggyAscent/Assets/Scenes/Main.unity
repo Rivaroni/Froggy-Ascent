@@ -30436,7 +30436,7 @@ MonoBehaviour:
   wallRayCount: 3
   wallRaySpacing: 0.2
   ceilingCheckDistance: 0.15
-  ceilingRayCount: 1
+  ceilingRayCount: 2
   ceilingRaySpacing: 0.2
   bounceMat: {fileID: 6200000, guid: bb616e21039b74941a973c7eabf45d55, type: 2}
   normalMat: {fileID: 6200000, guid: 8c4edbb01c7d44960911ce67233b8faa, type: 2}

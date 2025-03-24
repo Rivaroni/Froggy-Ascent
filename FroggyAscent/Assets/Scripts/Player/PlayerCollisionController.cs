@@ -79,14 +79,16 @@ public class PlayerCollisionController : MonoBehaviour
    private void Update()
 {
 
-    ceilingHitDetected = CheckCeilingCollision();
-    Debug.Log(isVerticalJump);
+    
+//    Debug.Log(isVerticalJump);
     if(!isVerticalJump)
         CheckWallCollision();
     else
     {
         ForceNormalMaterial();
     }
+
+    ceilingHitDetected = CheckCeilingCollision();
     
     if (jumpController.IsJumping() && (jumpController.IsVerticalJump() || forceVerticalJumpMode))
     {
@@ -453,6 +455,7 @@ private void LateUpdate()
         
         if (hit.collider != null)
         {
+            isVerticalJump = false;
             hitCeiling = true;
             isCollidingWithCeiling = true;
             
