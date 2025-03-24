@@ -30309,7 +30309,7 @@ BoxCollider2D:
   m_AutoTiling: 0
   serializedVersion: 2
   m_Size: {x: 0.8724495, y: 0.9635124}
-  m_EdgeRadius: 0.00000001
+  m_EdgeRadius: 0.02
 --- !u!231 &1944464481
 SpringJoint2D:
   m_ObjectHideFlags: 0
@@ -30422,9 +30422,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 75d04ef9ca490488d92ce5512d974274, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  rayLength: 0.7
+  rayLength: 1
   numberOfRays: 11
-  raySpread: 0.92
+  raySpread: 1
   groundDetectionRadius: 0.06
   groundLayer:
     serializedVersion: 2
@@ -30436,7 +30436,7 @@ MonoBehaviour:
   wallRayCount: 3
   wallRaySpacing: 0.2
   ceilingCheckDistance: 0.15
-  ceilingRayCount: 3
+  ceilingRayCount: 1
   ceilingRaySpacing: 0.2
   bounceMat: {fileID: 6200000, guid: bb616e21039b74941a973c7eabf45d55, type: 2}
   normalMat: {fileID: 6200000, guid: 8c4edbb01c7d44960911ce67233b8faa, type: 2}
@@ -30445,6 +30445,7 @@ MonoBehaviour:
   slopeSlideForce: 0
   minBounce: 0.6
   maxBounce: 0.8
+  isVerticalJump: 0
 --- !u!114 &1944464487
 MonoBehaviour:
   m_ObjectHideFlags: 0

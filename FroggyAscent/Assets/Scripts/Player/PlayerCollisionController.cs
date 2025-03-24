@@ -33,6 +33,8 @@ public class PlayerCollisionController : MonoBehaviour
     public float slopeSlideForce = 10f;
     public float minBounce = 0.1f;
     public float maxBounce = 1.0f;
+
+    public bool isVerticalJump = false;
     
     private bool isGrounded;
     private bool isOnIce;
@@ -76,8 +78,15 @@ public class PlayerCollisionController : MonoBehaviour
     
    private void Update()
 {
-    CheckWallCollision();
+
     ceilingHitDetected = CheckCeilingCollision();
+    Debug.Log(isVerticalJump);
+    if(!isVerticalJump)
+        CheckWallCollision();
+    else
+    {
+        ForceNormalMaterial();
+    }
     
     if (jumpController.IsJumping() && (jumpController.IsVerticalJump() || forceVerticalJumpMode))
     {
@@ -493,8 +502,8 @@ private void LateUpdate()
    public void SwitchToBounceMaterial()
 {
     if (isOnIce) return;
-    
-    if (jumpController != null && (jumpController.IsVerticalJump() || forceVerticalJumpMode) && !ceilingHitDetected) 
+
+    if (isVerticalJump && !ceilingHitDetected) 
     {
         ForceNormalMaterial();
         return;

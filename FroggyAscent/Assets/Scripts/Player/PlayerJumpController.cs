@@ -189,6 +189,7 @@ public class PlayerJumpController : MonoBehaviour
             inputBufferTimer = inputBufferDuration;
             storedHorizontalInput = horizontalInput;
             isVerticalJump = false;
+            collisionController.isVerticalJump = false;
 
             if (horizontalInput * direction < 0)
             {
@@ -204,6 +205,7 @@ public class PlayerJumpController : MonoBehaviour
         {
             storedHorizontalInput = 0f;
             isVerticalJump = true;
+            collisionController.isVerticalJump = true;
         }
 
         bool isOnIce = icePhysicsController.IsOnIce();
@@ -270,8 +272,18 @@ public class PlayerJumpController : MonoBehaviour
 
         pendingJumpVelocity = new Vector2(horizontalVelocity, verticalVelocity);
         jumpPending = true;
-        isVerticalJump = Mathf.Abs(horizontalVelocity) < 0.5f;
-
+    bool isActuallyVertical = Mathf.Approximately(storedHorizontalInput, 0f);
+    
+    if (isActuallyVertical)
+    {
+        horizontalVelocity = 0f;
+        isVerticalJump = true;
+        collisionController.isVerticalJump = true;
+    }
+    else
+    {
+        isVerticalJump = false;
+    }
         // If this is a vertical jump against a wall, force normal material
         if (isVerticalJump && collisionController.IsCollidingWithWall())
         {
