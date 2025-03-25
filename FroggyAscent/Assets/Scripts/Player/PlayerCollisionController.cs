@@ -90,46 +90,16 @@ public class PlayerCollisionController : MonoBehaviour
 
     ceilingHitDetected = CheckCeilingCollision();
     
-    if (jumpController.IsJumping() && (jumpController.IsVerticalJump() || forceVerticalJumpMode))
-    {
         if (ceilingHitDetected)
         {
+            Debug.Log("Ceiling hit detected");
             SwitchToBounceMaterial();
             animationController.SetHit(true);
         }
-        else
-        {
-            ForceNormalMaterial();
-            
-            if (rb != null && isCollidingWithWall)
-            {
-                Vector2 currentVel = rb.velocity;
-                rb.velocity = new Vector2(0f, currentVel.y);
-            }
-        }
-    }
-    else if (isCollidingWithWall && !isGrounded)
-    {
-        animationController.SetHit(true);
-        SwitchToBounceMaterial();
-    }
-    
-    if (isGrounded && forceVerticalJumpMode)
-    {
-        forceVerticalJumpMode = false;
-    }
+        
     
     wasJumping = jumpController.IsJumping();
-}
-
-private void LateUpdate()
-{
-    if ((jumpController.IsVerticalJump() || forceVerticalJumpMode) && !ceilingHitDetected)
-    {
-        ForceNormalMaterial();
-    }
-}
-    
+}   
     public void CheckGrounded()
 {
     bool wasGrounded = isGrounded;
@@ -452,15 +422,12 @@ private void LateUpdate()
         
         if (hit.collider != null)
         {
+            Debug.Log("Hit ceilings");
             isVerticalJump = false;
             hitCeiling = true;
             isCollidingWithCeiling = true;
-            
-            if (jumpController.IsVerticalJump() || forceVerticalJumpMode)
-            {
-                SwitchToBounceMaterial();
-                animationController.SetHit(true);
-            }
+            SwitchToBounceMaterial();
+            animationController.SetHit(true);
             break;
         }
     }
@@ -503,7 +470,7 @@ private void LateUpdate()
 {
     if (isOnIce) return;
 
-    if (isVerticalJump && !ceilingHitDetected) 
+    if (isVerticalJump) 
     {
         ForceNormalMaterial();
         return;

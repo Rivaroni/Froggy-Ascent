@@ -5587,7 +5587,7 @@ Transform:
   m_GameObject: {fileID: 519420028}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 26.5, z: 0}
+  m_LocalPosition: {x: 0, y: -8.5, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -29952,7 +29952,7 @@ Transform:
   m_GameObject: {fileID: 1944464468}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 68, z: 0}
+  m_LocalPosition: {x: 0, y: -22, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -30039,7 +30039,7 @@ BoxCollider2D:
   m_AutoTiling: 0
   serializedVersion: 2
   m_Size: {x: 0.8724495, y: 0.9635124}
-  m_EdgeRadius: 0.02
+  m_EdgeRadius: 0.025
 --- !u!231 &1944464481
 SpringJoint2D:
   m_ObjectHideFlags: 0
@@ -30058,7 +30058,7 @@ SpringJoint2D:
   m_Anchor: {x: 0, y: 0}
   m_ConnectedAnchor: {x: 0, y: 0}
   m_AutoConfigureDistance: 1
-  m_Distance: 68
+  m_Distance: 22
   m_DampingRatio: 1
   m_Frequency: 1
 --- !u!114 &1944464482
@@ -30163,9 +30163,9 @@ MonoBehaviour:
   groundCheckBoxSize: {x: 0.85, y: 0.27}
   groundCheckBoxOffset: {x: 0, y: -0.49}
   wallCheckDistance: 0.65
-  wallRayCount: 3
+  wallRayCount: 5
   wallRaySpacing: 0.9
-  ceilingCheckDistance: 0.15
+  ceilingCheckDistance: 0.3
   ceilingRayCount: 2
   ceilingRaySpacing: 0.2
   bounceMat: {fileID: 6200000, guid: bb616e21039b74941a973c7eabf45d55, type: 2}
@@ -34246,7 +34246,7 @@ Transform:
   m_GameObject: {fileID: 2093580112}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 26.5, z: 0}
+  m_LocalPosition: {x: 0, y: -8.5, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
