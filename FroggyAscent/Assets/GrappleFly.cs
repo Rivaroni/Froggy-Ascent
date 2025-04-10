@@ -4,15 +4,15 @@ using UnityEngine;
 
 public class GrappleFly : MonoBehaviour
 {
-    // Start is called before the first frame update
-    void Start()
+    public GameObject grappleModeButton;
+
+    void OnTriggerEnter2D(Collider2D collision)
     {
-        
+        if(collision.gameObject.tag == "Player")
+        {
+            grappleModeButton.SetActive(true);
+            gameObject.SetActive(false);
+        }    
     }
 
-    // Update is called once per frame
-    void Update()
-    {
-        
-    }
 }
