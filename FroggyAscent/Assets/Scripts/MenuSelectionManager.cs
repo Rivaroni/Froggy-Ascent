@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
 using DG.Tweening;
+using UnityEngine.SceneManagement;
 
 public class MenuSelectionManager : MonoBehaviour
 {
@@ -203,8 +204,6 @@ public class MenuSelectionManager : MonoBehaviour
         
         if (confirmSound != null)
             confirmSound.Play();
-        
-        PlaySelectionAnimation();
             
         string selectedItemName = menuButtons[currentSelectedIndex].menuItem.name;
         Debug.Log("Selected: " + selectedItemName);
@@ -212,7 +211,7 @@ public class MenuSelectionManager : MonoBehaviour
         switch (selectedItemName)
         {
             case "StartGame":
-                Debug.Log("Starting the game...");
+                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex + 1);
                 break;
             case "Settings":
                 Debug.Log("Opening settings...");
@@ -448,54 +447,6 @@ public class MenuSelectionManager : MonoBehaviour
         textSequence.SetLoops(-1, LoopType.Restart);
         
         StoreTween(button.menuText.gameObject, textSequence, "pulse");
-    }
-    
-    void PlaySelectionAnimation()
-    {
-        MenuButton selectedButton = menuButtons[currentSelectedIndex];
-        
-        if (selectedButton.menuText == null) return;
-        
-        KillTweenForObject(selectedButton.menuText.gameObject);
-        
-        Sequence selectSequence = DOTween.Sequence();
-        
-        selectSequence.AppendCallback(() => {
-            Vector3 newScale = new Vector3(
-                selectedButton.originalTextScale.x * textSelectionScale,
-                selectedButton.originalTextScale.y * textSelectionScale,
-                selectedButton.originalTextScale.z
-            );
-            selectedButton.menuText.transform.localScale = newScale;
-            
-            Color flashColor = Color.white;
-            flashColor.a = selectedButton.menuText.color.a;
-            selectedButton.menuText.color = flashColor;
-        });
-        selectSequence.AppendInterval(textSelectionDuration * 0.3f);
-        
-        selectSequence.AppendCallback(() => {
-            Vector3 midScale = new Vector3(
-                selectedButton.originalTextScale.x * 1.02f,
-                selectedButton.originalTextScale.y * 1.02f,
-                selectedButton.originalTextScale.z
-            );
-            selectedButton.menuText.transform.localScale = midScale;
-            
-            selectedButton.menuText.color = selectedButton.highlightedColor;
-        });
-        selectSequence.AppendInterval(textSelectionDuration * 0.2f);
-        
-        selectSequence.AppendCallback(() => {
-            selectedButton.menuText.transform.localScale = selectedButton.originalTextScale;
-        });
-        selectSequence.AppendInterval(textSelectionDuration * 0.1f);
-        
-        selectSequence.OnComplete(() => {
-            AnimateTextChoppy(selectedButton);
-        });
-        
-        StoreTween(selectedButton.menuText.gameObject, selectSequence, "select");
     }
     
     IEnumerator ResetNavigationFlag()

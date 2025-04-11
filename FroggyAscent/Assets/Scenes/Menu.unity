@@ -10089,14 +10089,14 @@ MonoBehaviour:
   arrowShakeDuration: 1
   arrowPulseDuration: 0.95
   arrowPulseScale: 1
-  arrowMoveDistance: 0.1
-  arrowMoveDuration: 0.2
-  textPulseDuration: 0.95
+  arrowMoveDistance: 0.15
+  arrowMoveDuration: 0.15
+  textPulseDuration: 0.7
   textPulseScale: 1.06
   textSelectionScale: 1.25
   textSelectionDuration: 0.4
-  textAnimationOffset: 0.35
-  enableLogging: 1
+  textAnimationOffset: 0
+  enableLogging: 0
 --- !u!4 &881226146
 Transform:
   m_ObjectHideFlags: 0
