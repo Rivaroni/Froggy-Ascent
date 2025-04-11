@@ -11,6 +11,7 @@ public class MenuSelectionManager : MonoBehaviour
     public class MenuButton
     {
         public GameObject menuItem;
+        public GameObject textItem;
         public TMP_Text menuText;
         public GameObject leftArrow;
         public GameObject rightArrow;
@@ -24,6 +25,7 @@ public class MenuSelectionManager : MonoBehaviour
         [HideInInspector] public Vector3 originalLeftArrowScale;
         [HideInInspector] public Vector3 originalRightArrowScale;
         [HideInInspector] public Vector3 originalTextScale;
+        [HideInInspector] public Vector3 originalTextItemScale;
     }
 
     [Header("Menu Settings")]
@@ -110,6 +112,11 @@ public class MenuSelectionManager : MonoBehaviour
                 if (button.menuText != null)
                 {
                     button.originalTextScale = button.menuText.transform.localScale;
+                }
+
+                if (button.textItem != null)
+                {
+                    button.originalTextItemScale = button.textItem.transform.localScale;
                 }
             }
         }
@@ -240,16 +247,22 @@ public class MenuSelectionManager : MonoBehaviour
         
         if (selectedButton.leftArrow != null)
         {
-            selectedButton.leftArrow.transform.localPosition = selectedButton.originalLeftArrowPos;
-            selectedButton.leftArrow.transform.localScale = selectedButton.originalLeftArrowScale;
             selectedButton.leftArrow.SetActive(true);
+            Vector3 squashedScale = selectedButton.originalLeftArrowScale;
+            squashedScale.y = 0f;
+            selectedButton.leftArrow.transform.localScale = squashedScale;
+            selectedButton.leftArrow.transform.DOScale(selectedButton.originalLeftArrowScale, 0.15f)
+                .SetEase(Ease.OutElastic, 0.3f, 0.7f);
         }
             
         if (selectedButton.rightArrow != null)
         {
-            selectedButton.rightArrow.transform.localPosition = selectedButton.originalRightArrowPos;
-            selectedButton.rightArrow.transform.localScale = selectedButton.originalRightArrowScale;
             selectedButton.rightArrow.SetActive(true);
+            Vector3 squashedScale = selectedButton.originalRightArrowScale;
+            squashedScale.y = 0f;
+            selectedButton.rightArrow.transform.localScale = squashedScale;
+            selectedButton.rightArrow.transform.DOScale(selectedButton.originalRightArrowScale, 0.15f)
+                .SetEase(Ease.OutElastic, 0.3f, 0.7f);
         }
         
         if (!instant && selectedButton.leftArrow != null && selectedButton.rightArrow != null)
@@ -259,8 +272,6 @@ public class MenuSelectionManager : MonoBehaviour
             
         if (selectedButton.menuText != null)
         {
-            selectedButton.menuText.transform.localScale = selectedButton.originalTextScale;
-            
             Color targetColor = selectedButton.highlightedColor;
             targetColor.a = selectedButton.menuText.color.a;
             selectedButton.menuText.color = targetColor;
@@ -282,18 +293,33 @@ public class MenuSelectionManager : MonoBehaviour
         KillTweensForButton(button);
         
         if (button.leftArrow != null)
-            button.leftArrow.SetActive(false);
+        {
+            Vector3 squashedScale = button.originalLeftArrowScale;
+            squashedScale.y = 0f;
+            button.leftArrow.transform.DOScale(squashedScale, 0.1f)
+                .SetEase(Ease.InQuad)
+                .OnComplete(() => button.leftArrow.SetActive(false));
+        }
             
         if (button.rightArrow != null)
-            button.rightArrow.SetActive(false);
+        {
+            Vector3 squashedScale = button.originalRightArrowScale;
+            squashedScale.y = 0f;
+            button.rightArrow.transform.DOScale(squashedScale, 0.1f)
+                .SetEase(Ease.InQuad)
+                .OnComplete(() => button.rightArrow.SetActive(false));
+        }
         
         if (button.menuText != null)
         {
             Color targetColor = button.normalColor;
             targetColor.a = button.menuText.color.a;
             button.menuText.color = targetColor;
-            
-            button.menuText.transform.localScale = button.originalTextScale;
+        }
+
+        if (button.textItem != null)
+        {
+            button.textItem.transform.localScale = button.originalTextItemScale;
         }
     }
     
@@ -308,6 +334,27 @@ public class MenuSelectionManager : MonoBehaviour
         Sequence pulseSequence = DOTween.Sequence();
         
         pulseSequence.AppendInterval(0.15f);
+        
+        // Initial appear animation - squash from flat to normal
+        if (button.leftArrow != null)
+        {
+            button.leftArrow.SetActive(true);
+            Vector3 squashedScale = button.originalLeftArrowScale;
+            squashedScale.y = 0f;
+            button.leftArrow.transform.localScale = squashedScale;
+            button.leftArrow.transform.DOScale(button.originalLeftArrowScale, 0.15f)
+                .SetEase(Ease.OutElastic, 0.3f, 0.7f);
+        }
+        
+        if (button.rightArrow != null)
+        {
+            button.rightArrow.SetActive(true);
+            Vector3 squashedScale = button.originalRightArrowScale;
+            squashedScale.y = 0f;
+            button.rightArrow.transform.localScale = squashedScale;
+            button.rightArrow.transform.DOScale(button.originalRightArrowScale, 0.15f)
+                .SetEase(Ease.OutElastic, 0.3f, 0.7f);
+        }
         
         pulseSequence.Append(DOTween.To(() => 0f, x => {
             if (button.leftArrow != null)
@@ -405,9 +452,9 @@ public class MenuSelectionManager : MonoBehaviour
     
     void AnimateTextChoppy(MenuButton button)
     {
-        if (button.menuText == null) return;
+        if (button.menuText == null || button.textItem == null) return;
         
-        KillTweenForObject(button.menuText.gameObject);
+        KillTweenForObject(button.textItem);
         
         Sequence textSequence = DOTween.Sequence();
         
@@ -431,11 +478,11 @@ public class MenuSelectionManager : MonoBehaviour
             
             textSequence.AppendCallback(() => {
                 Vector3 newScale = new Vector3(
-                    button.originalTextScale.x * scaleValue,
-                    button.originalTextScale.y * scaleValue,
-                    button.originalTextScale.z
+                    button.originalTextItemScale.x * scaleValue,
+                    button.originalTextItemScale.y * scaleValue,
+                    button.originalTextItemScale.z
                 );
-                button.menuText.transform.localScale = newScale;
+                button.textItem.transform.localScale = newScale;
             });
             
             if (i < scaleSteps.Length - 1)
@@ -446,7 +493,7 @@ public class MenuSelectionManager : MonoBehaviour
         
         textSequence.SetLoops(-1, LoopType.Restart);
         
-        StoreTween(button.menuText.gameObject, textSequence, "pulse");
+        StoreTween(button.textItem, textSequence, "pulse");
     }
     
     IEnumerator ResetNavigationFlag()
@@ -518,6 +565,9 @@ public class MenuSelectionManager : MonoBehaviour
             
         if (button.rightArrow != null)
             KillTweenForObject(button.rightArrow);
+
+        if (button.textItem != null)
+            KillTweenForObject(button.textItem);
     }
     
     void KillAllTweens()
