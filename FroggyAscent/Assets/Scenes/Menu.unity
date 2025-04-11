@@ -4573,7 +4573,7 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 202168921}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: 10}
   m_LocalScale: {x: 0.011358834, y: 0.011358834, z: 0.011358834}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -9172,7 +9172,7 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 713622327}
   m_LocalRotation: {x: -0, y: -0, z: -1, w: 0}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: 10}
   m_LocalScale: {x: 0.01135883, y: 0.01135883, z: 0.01135883}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -9871,7 +9871,7 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 862711884}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: 10}
   m_LocalScale: {x: 0.011358834, y: 0.011358834, z: 0.011358834}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -10040,26 +10040,62 @@ MonoBehaviour:
     rightArrow: {fileID: 713622327}
     normalColor: {r: 0.7607843, g: 0.7647059, b: 0.78039217, a: 0}
     highlightedColor: {r: 1, g: 0.9254902, b: 0.15294118, a: 0}
-    originalScale: {x: 0, y: 0, z: 0}
-    originalPosition: {x: 0, y: 0, z: 0}
+    originalScale: {x: 1, y: 1, z: 1}
+    originalPosition: {x: 0, y: -7, z: 0}
+    originalLeftArrowPos: {x: -7, y: -0.21700096, z: 10}
+    originalRightArrowPos: {x: 7, y: -0.21700096, z: 10}
+    originalLeftArrowScale: {x: 0.011358834, y: 0.011358834, z: 0.011358834}
+    originalRightArrowScale: {x: 0.01135883, y: 0.01135883, z: 0.01135883}
+    originalTextScale: {x: 0.19567, y: 0.19567, z: 0.19567}
   - menuItem: {fileID: 937258215}
     menuText: {fileID: 312650513}
     leftArrow: {fileID: 1540886080}
     rightArrow: {fileID: 1798528622}
     normalColor: {r: 0.7607843, g: 0.7647059, b: 0.78039217, a: 0}
     highlightedColor: {r: 1, g: 0.9254902, b: 0.15294118, a: 0}
-    originalScale: {x: 0, y: 0, z: 0}
-    originalPosition: {x: 0, y: 0, z: 0}
+    originalScale: {x: 1, y: 1, z: 1}
+    originalPosition: {x: 0, y: -10, z: 0}
+    originalLeftArrowPos: {x: -5.86, y: -0.23, z: 10}
+    originalRightArrowPos: {x: 5.86, y: -0.23, z: 10}
+    originalLeftArrowScale: {x: 0.011358834, y: 0.011358834, z: 0.011358834}
+    originalRightArrowScale: {x: 0.01135883, y: 0.01135883, z: 0.01135883}
+    originalTextScale: {x: 0.19567, y: 0.19567, z: 0.19567}
   - menuItem: {fileID: 1824471336}
     menuText: {fileID: 449691769}
     leftArrow: {fileID: 862711884}
     rightArrow: {fileID: 2078897742}
     normalColor: {r: 0.7607843, g: 0.7647059, b: 0.78039217, a: 0}
     highlightedColor: {r: 1, g: 0.9254902, b: 0.15294118, a: 0}
-    originalScale: {x: 0, y: 0, z: 0}
-    originalPosition: {x: 0, y: 0, z: 0}
+    originalScale: {x: 1, y: 1, z: 1}
+    originalPosition: {x: 0, y: -13, z: 0}
+    originalLeftArrowPos: {x: -5.24, y: -0.22, z: 10}
+    originalRightArrowPos: {x: 5.24, y: -0.22, z: 10}
+    originalLeftArrowScale: {x: 0.011358834, y: 0.011358834, z: 0.011358834}
+    originalRightArrowScale: {x: 0.01135883, y: 0.01135883, z: 0.01135883}
+    originalTextScale: {x: 0.19567, y: 0.19567, z: 0.19567}
   selectionSound: {fileID: 0}
   confirmSound: {fileID: 0}
+  scaleDuration: 0.3
+  colorChangeDuration: 0.2
+  selectedScale: 1.2
+  textShakeStrength: 0.1
+  textShakeVibrato: 10
+  textShakeRandomness: 90
+  textShakeDuration: 0.5
+  continuousShakeStrength: 0.01
+  arrowShakeStrength: 0.1
+  arrowShakeVibrato: 3
+  arrowShakeRandomness: 50
+  arrowShakeDuration: 1
+  arrowPulseDuration: 0.95
+  arrowPulseScale: 1
+  arrowMoveDistance: 0.1
+  arrowMoveDuration: 0.2
+  textPulseDuration: 0.95
+  textPulseScale: 1.06
+  textSelectionScale: 1.25
+  textSelectionDuration: 0.4
+  textAnimationOffset: 0.35
   enableLogging: 1
 --- !u!4 &881226146
 Transform:
@@ -15287,7 +15323,7 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1540886080}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: 10}
   m_LocalScale: {x: 0.011358834, y: 0.011358834, z: 0.011358834}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -15843,7 +15879,7 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1798528622}
   m_LocalRotation: {x: -0, y: -0, z: -1, w: 0}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: 10}
   m_LocalScale: {x: 0.01135883, y: 0.01135883, z: 0.01135883}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -24744,7 +24780,7 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2078897742}
   m_LocalRotation: {x: -0, y: -0, z: -1, w: 0}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: 10}
   m_LocalScale: {x: 0.01135883, y: 0.01135883, z: 0.01135883}
   m_ConstrainProportionsScale: 0
   m_Children: []
