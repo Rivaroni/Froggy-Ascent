@@ -7,6 +7,9 @@ public class LogoManager : MonoBehaviour
 {
     public void LoadNextScene()
     {
-        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex + 1);
+            if (PixelTransition.Instance != null)
+            {
+                PixelTransition.Instance.TransitionToScene("Menu");
+            }
     }
 }

@@ -4775,8 +4775,8 @@ MonoBehaviour:
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
   m_textAlignment: 65535
-  m_characterSpacing: 0
-  m_wordSpacing: -32.88
+  m_characterSpacing: 0.12
+  m_wordSpacing: -36.83
   m_lineSpacing: 0
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
@@ -5293,7 +5293,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0, g: 0, b: 0, a: 0.627451}
+  m_Color: {r: 0, g: 0, b: 0, a: 0.3529412}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -6599,6 +6599,7 @@ GameObject:
   - component: {fileID: 591786844}
   - component: {fileID: 591786845}
   - component: {fileID: 591786847}
+  - component: {fileID: 591786848}
   m_Layer: 5
   m_Name: PixelGrid
   m_TagString: Untagged
@@ -6640,10 +6641,12 @@ MonoBehaviour:
   pixelPrefab: {fileID: 950512250957565475, guid: a8d65209f33564bf0bee50144f18b58e, type: 3}
   rows: 20
   columns: 10
-  fillSpeed: 0.025
-  pixelEase: 27
-  reverseEase: 26
-  scaleDuration: 0.3
+  fillSpeed: 0.02
+  pixelEase: 6
+  reverseEase: 5
+  scaleDuration: 0.15
+  baseColor: {r: 0.47058824, g: 0.47058824, b: 0.47058824, a: 1}
+  sceneToLoad: Main
 --- !u!222 &591786847
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -6652,6 +6655,18 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 591786843}
   m_CullTransparentMesh: 1
+--- !u!225 &591786848
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 591786843}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1 &619394800
 GameObject:
   m_ObjectHideFlags: 0

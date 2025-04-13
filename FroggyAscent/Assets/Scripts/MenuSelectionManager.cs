@@ -218,15 +218,14 @@ public class MenuSelectionManager : MonoBehaviour
         switch (selectedItemName)
         {
             case "StartGame":
-                PixelTransition pixelTransition = FindObjectOfType<PixelTransition>();
-                if(pixelTransition != null)
-                {
-                    pixelTransition.StartTransition(() => {
-                        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex + 1);
-                    });
-                }
-                else
-                    SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex + 1);
+            if (PixelTransition.Instance != null)
+            {
+                PixelTransition.Instance.TransitionToScene("Main");
+            }
+            else
+            {
+                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex + 1);
+            }
                 break;
             case "Settings":
                 Debug.Log("Opening settings...");
