@@ -199,7 +199,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Platformer Asset Pack_3
+      name: TL-W
       rect:
         serializedVersion: 2
         x: 24
@@ -220,7 +220,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Platformer Asset Pack_4
+      name: TM-W
       rect:
         serializedVersion: 2
         x: 32
@@ -241,7 +241,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Platformer Asset Pack_5
+      name: TR-W
       rect:
         serializedVersion: 2
         x: 40
@@ -304,7 +304,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Platformer Asset Pack_8
+      name: TR-SW
       rect:
         serializedVersion: 2
         x: 64
@@ -451,7 +451,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Platformer Asset Pack_15
+      name: ML-W
       rect:
         serializedVersion: 2
         x: 24
@@ -472,7 +472,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Platformer Asset Pack_16
+      name: M-W
       rect:
         serializedVersion: 2
         x: 32
@@ -493,7 +493,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Platformer Asset Pack_17
+      name: MR-W
       rect:
         serializedVersion: 2
         x: 40
@@ -703,7 +703,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Platformer Asset Pack_27
+      name: BL-W
       rect:
         serializedVersion: 2
         x: 24
@@ -724,7 +724,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Platformer Asset Pack_28
+      name: BM-W
       rect:
         serializedVersion: 2
         x: 32
@@ -745,7 +745,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Platformer Asset Pack_29
+      name: BR-W
       rect:
         serializedVersion: 2
         x: 40
@@ -2164,10 +2164,13 @@ TextureImporter:
     nameFileIdTable:
       BL-G: -1932955099
       BL-S: 105845317
+      BL-W: 649043149
       BM-G: -964228952
       BM-S: -1935748173
+      BM-W: 405073575
       BR-G: 1580051004
       BR-S: -127531047
+      BR-W: -1654797005
       G: -263086457
       G-: 2048645553
       G-B: 724452590
@@ -2177,25 +2180,21 @@ TextureImporter:
       G-T: 1591268764
       M-G: 889875495
       M-S: -101229379
+      M-W: 1979357625
       ML-: -186983864
       ML-G: 1148999285
       ML-S: -1182510437
+      ML-W: 1588091125
       MR-G: -85468930
+      MR-W: -597534872
       Platformer Asset Pack_10: 331120815
       Platformer Asset Pack_11: 1293651413
-      Platformer Asset Pack_15: 1588091125
-      Platformer Asset Pack_16: 1979357625
-      Platformer Asset Pack_17: -597534872
       Platformer Asset Pack_18: 1650838661
       Platformer Asset Pack_19: 495820247
       Platformer Asset Pack_20: -44930695
       Platformer Asset Pack_21: 1236742361
       Platformer Asset Pack_22: -1380372809
       Platformer Asset Pack_23: -1599384106
-      Platformer Asset Pack_27: 649043149
-      Platformer Asset Pack_28: 405073575
-      Platformer Asset Pack_29: -1654797005
-      Platformer Asset Pack_3: 294881999
       Platformer Asset Pack_30: -1656998026
       Platformer Asset Pack_31: 2001504637
       Platformer Asset Pack_32: 1909623973
@@ -2206,7 +2205,6 @@ TextureImporter:
       Platformer Asset Pack_37: 2119078936
       Platformer Asset Pack_38: 995054351
       Platformer Asset Pack_39: 1128758655
-      Platformer Asset Pack_4: 372982593
       Platformer Asset Pack_40: -215660594
       Platformer Asset Pack_41: 298895915
       Platformer Asset Pack_42: -1146298651
@@ -2215,7 +2213,6 @@ TextureImporter:
       Platformer Asset Pack_45: -1688765506
       Platformer Asset Pack_46: -1607019336
       Platformer Asset Pack_47: -976871904
-      Platformer Asset Pack_5: 1493395745
       Platformer Asset Pack_52: 153314511
       Platformer Asset Pack_53: 1589498979
       Platformer Asset Pack_54: 1657559959
@@ -2238,7 +2235,6 @@ TextureImporter:
       Platformer Asset Pack_74: -1904105574
       Platformer Asset Pack_75: -1709077606
       Platformer Asset Pack_76: -937276432
-      Platformer Asset Pack_8: -1971951296
       Platformer Asset Pack_80: -1007014136
       Platformer Asset Pack_81: 1898869952
       Platformer Asset Pack_82: -585950712
@@ -2253,11 +2249,15 @@ TextureImporter:
       Platformer Asset Pack_94: 436526363
       Platformer Asset Pack_95: -625754824
       TL-G: -1249847398
+      TL-W: 294881999
       TM-G: -1926123519
       TM-S: -14700177
+      TM-W: 372982593
       TR-: -82727892
       TR-G: 70675935
       TR-S: -2126328477
+      TR-SW: -1971951296
+      TR-W: 1493395745
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

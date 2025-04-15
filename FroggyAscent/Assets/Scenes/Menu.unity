@@ -6641,11 +6641,11 @@ MonoBehaviour:
   pixelPrefab: {fileID: 950512250957565475, guid: a8d65209f33564bf0bee50144f18b58e, type: 3}
   rows: 20
   columns: 10
-  fillSpeed: 0.02
-  pixelEase: 6
-  reverseEase: 5
-  scaleDuration: 0.15
-  baseColor: {r: 0.47058824, g: 0.47058824, b: 0.47058824, a: 1}
+  fillSpeed: 0.015
+  pixelEase: 1
+  reverseEase: 1
+  scaleDuration: 0.2
+  baseColor: {r: 0.37254903, g: 0.34117648, b: 0.30980393, a: 1}
   sceneToLoad: Main
 --- !u!222 &591786847
 CanvasRenderer:
