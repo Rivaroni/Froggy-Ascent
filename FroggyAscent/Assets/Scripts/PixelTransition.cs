@@ -17,6 +17,14 @@ public class PixelTransition : MonoBehaviour
     public float scaleDuration = 0.15f;
     
     public Color baseColor = new Color(0.57f, 0.22f, 0.44f, 1f);
+    public Color lightColor = new Color(0.77f, 0.42f, 0.64f, 1f);
+    public Color accentColor = new Color(0.9f, 0.8f, 0.2f, 1f);
+    
+    [Range(0f, 1f)]
+    public float timingVariation = 0.3f;
+    public bool useCheckeredPattern = true;
+    public bool useWaveEffect = true;
+    public float waveSpeed = 0.015f;
     
     public string sceneToLoad = "YourSceneName";
     
@@ -43,6 +51,15 @@ public class PixelTransition : MonoBehaviour
             
             canvasRect = GetComponent<RectTransform>();
             grid = new GameObject[rows, columns];
+            
+            RectTransform rectTransform = GetComponent<RectTransform>();
+            if (rectTransform != null)
+            {
+                rectTransform.anchorMin = Vector2.zero;
+                rectTransform.anchorMax = Vector2.one;
+                rectTransform.sizeDelta = Vector2.zero;
+                rectTransform.anchoredPosition = Vector2.zero;
+            }
             
             Debug.Log("PixelTransition singleton initialized");
         }
@@ -106,10 +123,12 @@ public class PixelTransition : MonoBehaviour
         ClearGrid();
         
         StartCoroutine(FillScreenWithPixels(() => {
-            StartCoroutine(LoadSceneAsync(() => {
-                StartCoroutine(ShrinkPixels(() => {
-                    isTransitioning = false;
-                    Debug.Log("PixelTransition: Transition complete");
+            StartCoroutine(DiagonalWaveEffect(() => {
+                StartCoroutine(LoadSceneAsync(() => {
+                    StartCoroutine(ShrinkPixels(() => {
+                        isTransitioning = false;
+                        Debug.Log("PixelTransition: Transition complete");
+                    }));
                 }));
             }));
         }));
@@ -153,15 +172,30 @@ public class PixelTransition : MonoBehaviour
                 GameObject pixel = Instantiate(pixelPrefab, transform);
                 RectTransform rect = pixel.GetComponent<RectTransform>();
                 rect.anchoredPosition = pos;
-                rect.sizeDelta = new Vector2(cellWidth, cellHeight);
+                rect.sizeDelta = new Vector2(cellWidth * 1.05f, cellHeight * 1.05f);
                 rect.localScale = Vector3.zero;
                 
                 Image pixelImage = pixel.GetComponent<Image>();
                 if (pixelImage != null)
                 {
                     float distanceFactor = (float)(x + y) / (rows + columns - 2);
-                    Color pixelColor = Color.Lerp(new Color(baseColor.r + 0.3f, baseColor.g + 0.3f, baseColor.b + 0.3f, 1f), baseColor, distanceFactor);
-                    pixelImage.color = pixelColor;
+                    Color basePixelColor = Color.Lerp(lightColor, baseColor, distanceFactor);
+                    
+                    if (useCheckeredPattern)
+                    {
+                        bool isCheckerTile = (x % 2 == 0 && y % 2 == 0) || (x % 2 == 1 && y % 2 == 1);
+                        if (!isCheckerTile)
+                        {
+                            basePixelColor = new Color(
+                                basePixelColor.r * 0.8f,
+                                basePixelColor.g * 0.8f,
+                                basePixelColor.b * 0.8f,
+                                basePixelColor.a
+                            );
+                        }
+                    }
+                    
+                    pixelImage.color = basePixelColor;
                 }
                 
                 pixel.SetActive(false);
@@ -174,6 +208,8 @@ public class PixelTransition : MonoBehaviour
 
         for (int dist = 0; dist <= maxDistance; dist++)
         {
+            float randomDelay = fillSpeed * (1f + Random.Range(-timingVariation, timingVariation));
+            
             for (int y = 0; y < rows; y++)
             {
                 for (int x = 0; x < columns; x++)
@@ -182,29 +218,95 @@ public class PixelTransition : MonoBehaviour
                     {
                         GameObject pixel = grid[y, x];
                         pixel.SetActive(true);
-                        pixel.transform.DOScale(Vector3.one, scaleDuration)
+                        
+                        float randomDuration = scaleDuration * (1f + Random.Range(-timingVariation, timingVariation));
+                        pixel.transform.DOScale(Vector3.one, randomDuration)
                             .SetEase(pixelEase);
                     }
                 }
             }
 
-            yield return new WaitForSeconds(fillSpeed);
+            yield return new WaitForSeconds(randomDelay);
+        }
+        
+        yield return new WaitForSeconds(0.2f);
+        Debug.Log("PixelTransition: Fill animation complete");
+        onComplete?.Invoke();
+    }
+    
+    IEnumerator DiagonalWaveEffect(System.Action onComplete)
+    {
+        if (!useWaveEffect)
+        {
+            onComplete?.Invoke();
+            yield break;
+        }
+        
+        Debug.Log("PixelTransition: Starting wave effect");
+        
+        Color[,] originalColors = new Color[rows, columns];
+        for (int y = 0; y < rows; y++)
+        {
+            for (int x = 0; x < columns; x++)
+            {
+                Image pixelImage = grid[y, x]?.GetComponent<Image>();
+                if (pixelImage != null)
+                {
+                    originalColors[y, x] = pixelImage.color;
+                }
+            }
+        }
+        
+        Color waveColor = accentColor;
+        int maxDistance = rows + columns - 2;
+        int waveWidth = 4;
+        
+        for (int i = -waveWidth; i <= maxDistance + waveWidth; i++)
+        {
+            for (int y = 0; y < rows; y++)
+            {
+                for (int x = 0; x < columns; x++)
+                {
+                    int cellDiagonal = x + y;
+                    Image pixelImage = grid[y, x]?.GetComponent<Image>();
+                    
+                    if (pixelImage == null) continue;
+                    
+                    if (cellDiagonal >= i - waveWidth && cellDiagonal <= i)
+                    {
+                        float intensity = 1.0f - ((float)(i - cellDiagonal) / waveWidth);
+                        
+                        bool isCheckerTile = (x % 2 == 0 && y % 2 == 0) || (x % 2 == 1 && y % 2 == 1);
+                        Color targetColor = isCheckerTile ? 
+                            Color.Lerp(originalColors[y, x], waveColor, intensity * 0.9f) : 
+                            Color.Lerp(originalColors[y, x], new Color(waveColor.r * 0.7f, waveColor.g * 0.7f, waveColor.b * 0.7f), intensity * 0.9f);
+                        
+                        pixelImage.color = targetColor;
+                    }
+                    else if (cellDiagonal < i - waveWidth)
+                    {
+                        pixelImage.color = originalColors[y, x];
+                    }
+                }
+            }
+            
+            yield return new WaitForSeconds(waveSpeed);
         }
         
         for (int y = 0; y < rows; y++)
         {
             for (int x = 0; x < columns; x++)
             {
-                Image pixelImage = grid[y, x].GetComponent<Image>();
+                Image pixelImage = grid[y, x]?.GetComponent<Image>();
                 if (pixelImage != null)
                 {
-                    pixelImage.DOColor(baseColor, 0.3f);
+                    pixelImage.color = originalColors[y, x];
                 }
             }
         }
-
-        yield return new WaitForSeconds(0.2f);
-        Debug.Log("PixelTransition: Fill animation complete");
+        
+        yield return new WaitForSeconds(0.1f);
+        Debug.Log("PixelTransition: Wave effect complete");
         onComplete?.Invoke();
     }
     
@@ -237,6 +339,8 @@ public class PixelTransition : MonoBehaviour
 
         for (int dist = 0; dist <= maxDistance; dist++)
         {
+            float randomDelay = fillSpeed * (1f + Random.Range(-timingVariation, timingVariation));
+            
             for (int y = 0; y < rows; y++)
             {
                 for (int x = 0; x < columns; x++)
@@ -247,7 +351,9 @@ public class PixelTransition : MonoBehaviour
                         if (pixel != null && pixel.activeSelf)
                         {
                             float delayFactor = 0.05f * ((float)dist / maxDistance);
-                            pixel.transform.DOScale(Vector3.zero, scaleDuration)
+                            float randomDuration = scaleDuration * (1f + Random.Range(-timingVariation, timingVariation));
+                            
+                            pixel.transform.DOScale(Vector3.zero, randomDuration)
                                 .SetEase(reverseEase)
                                 .SetDelay(delayFactor)
                                 .OnComplete(() => pixel.SetActive(false));
@@ -256,7 +362,7 @@ public class PixelTransition : MonoBehaviour
                 }
             }
             
-            yield return new WaitForSeconds(fillSpeed);
+            yield return new WaitForSeconds(randomDelay);
         }
 
         yield return new WaitForSeconds(scaleDuration);
