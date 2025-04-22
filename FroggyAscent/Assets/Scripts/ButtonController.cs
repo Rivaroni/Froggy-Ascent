@@ -88,6 +88,22 @@ public class ButtonController : MonoBehaviour, IPointerDownHandler, IPointerUpHa
             return;
         }
         
+        // Check if the MenuSelectionManager is active in the scene
+        if (!menuManager.gameObject.activeInHierarchy)
+        {
+            if (debugMode)
+                Debug.Log(gameObject.name + ": Menu manager is not active, ignoring action");
+            return;
+        }
+        
+        // Check if the MenuSelectionManager script is enabled
+        if (!menuManager.enabled)
+        {
+            if (debugMode)
+                Debug.Log(gameObject.name + ": Menu manager script is disabled, ignoring action");
+            return;
+        }
+        
         if (actionExecuted)
         {
             if (debugMode)
