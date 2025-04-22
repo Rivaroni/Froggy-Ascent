@@ -92,7 +92,7 @@ public class PlayerCollisionController : MonoBehaviour
 
         if (ceilingHitDetected)
         {
-            Debug.Log("Ceiling hit detected");
+//            Debug.Log("Ceiling hit detected");
             SwitchToBounceMaterial();
             animationController.SetHit(true);
         }
@@ -472,7 +472,7 @@ public class PlayerCollisionController : MonoBehaviour
 
             if (hit.collider != null)
             {
-                Debug.Log("Hit ceilings");
+//                Debug.Log("Hit ceilings");
                 isVerticalJump = false;
                 hitCeiling = true;
                 isCollidingWithCeiling = true;

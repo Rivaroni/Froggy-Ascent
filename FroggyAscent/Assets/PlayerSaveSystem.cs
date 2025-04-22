@@ -13,21 +13,32 @@ public class PlayerSaveSystem : MonoBehaviour
     public Transform[] checkpoints;
     public int defaultCheckpointIndex = 0;
 
-    [Header("Debug")]
+    [Header("Last Safe Position")]
+    public bool enableQuickTeleport = true;
     public KeyCode teleportKey = KeyCode.Q;
+    public float jumpCooldownBeforeSave = 0.5f;
+    public Color safePositionGizmoColor = Color.green;
+
+    [Header("Debug")]
     public bool showDebugInfo = false;
-    public Color gizmoColor = Color.green;
 
     private PlayerController playerController;
     private PlayerCollisionController collisionController;
+    private PlayerJumpController jumpController;
+    private PlayerGrappleController grappleController;
     private Rigidbody2D rb;
     private Tilemap[] groundTilemaps;
 
     private Vector3 lastSafePosition;
+    private Vector3 lastJumpPosition;
     private float groundedTimer = 0f;
+    private float jumpLandedTimer = 0f;
     private bool hasSavedPosition = false;
+    private bool hasJumpPosition = false;
     private bool wasGrounded = false;
     private bool wasStable = false;
+    private bool wasJumping = false;
+    private bool hasJumped = false;
     private int furthestCheckpointReached = 0;
 
     private string saveFilePath;
@@ -46,6 +57,8 @@ public class PlayerSaveSystem : MonoBehaviour
     {
         playerController = GetComponent<PlayerController>();
         collisionController = GetComponent<PlayerCollisionController>();
+        jumpController = GetComponent<PlayerJumpController>();
+        grappleController = GetComponent<PlayerGrappleController>();
         rb = GetComponent<Rigidbody2D>();
 
         groundTilemaps = FindObjectsOfType<Tilemap>();
@@ -60,7 +73,9 @@ public class PlayerSaveSystem : MonoBehaviour
         if (saveData.hasData)
         {
             lastSafePosition = new Vector3(saveData.positionX, saveData.positionY, 0);
+            lastJumpPosition = lastSafePosition;
             hasSavedPosition = true;
+            hasJumpPosition = true;
             furthestCheckpointReached = saveData.checkpoint;
             
             transform.position = lastSafePosition;
@@ -73,6 +88,9 @@ public class PlayerSaveSystem : MonoBehaviour
             int index = Mathf.Clamp(defaultCheckpointIndex, 0, checkpoints.Length - 1);
             transform.position = checkpoints[index].position;
             
+            lastJumpPosition = checkpoints[index].position;
+            hasJumpPosition = true;
+            
             if (showDebugInfo)
                 Debug.Log($"No save data - using default checkpoint at {checkpoints[index].position}");
         }
@@ -80,13 +98,54 @@ public class PlayerSaveSystem : MonoBehaviour
 
     private void Update()
     {
-        if (showDebugInfo && Input.GetKeyDown(teleportKey) && hasSavedPosition)
+        if (enableQuickTeleport && Input.GetKeyDown(teleportKey) && hasJumpPosition)
         {
-            TeleportToSafePosition();
+            TeleportToJumpPosition();
         }
 
         CheckPlayerGroundState();
+        CheckJumpState();
         CheckCheckpoints();
+    }
+
+    private void CheckJumpState()
+    {
+        if (jumpController == null) return;
+
+        bool isJumping = jumpController.IsJumping() || jumpController.IsChargingJump();
+        
+        if (isJumping && !wasJumping && collisionController.IsGrounded())
+        {
+            StoreJumpPosition();
+            hasJumped = true;
+        }
+        
+        wasJumping = isJumping;
+    }
+
+    private void StoreJumpPosition()
+    {
+        if (collisionController == null || !collisionController.IsGrounded()) return;
+        
+        Vector3 currentPosition = transform.position;
+        
+        if (snapToTileCenter && groundTilemaps != null && groundTilemaps.Length > 0)
+        {
+            Tilemap currentTilemap = GetCurrentTilemap(currentPosition);
+            
+            if (currentTilemap != null)
+            {
+                Vector3Int cellPosition = currentTilemap.WorldToCell(currentPosition);
+                Vector3 cellCenterPosition = currentTilemap.GetCellCenterWorld(cellPosition);
+                currentPosition = new Vector3(cellCenterPosition.x, cellCenterPosition.y, currentPosition.z);
+            }
+        }
+
+        lastJumpPosition = currentPosition;
+        hasJumpPosition = true;
+        
+        if (showDebugInfo)
+            Debug.Log($"Stored jump position: {lastJumpPosition}");
     }
 
     private void CheckCheckpoints()
@@ -120,6 +179,11 @@ public class PlayerSaveSystem : MonoBehaviour
             {
                 furthestCheckpointReached = i;
                 saveData.checkpoint = furthestCheckpointReached;
+                
+                Vector3 checkpointPos = checkpoints[i].position;
+                lastJumpPosition = checkpointPos;
+                hasJumpPosition = true;
+                
                 SaveToFile();
                 
                 if (showDebugInfo)
@@ -135,22 +199,49 @@ public class PlayerSaveSystem : MonoBehaviour
         if (collisionController == null) return;
 
         bool isGrounded = collisionController.IsGrounded();
-        bool isMoving = rb.velocity.magnitude > 0.1f;
+        bool isMoving = rb.velocity.sqrMagnitude > 0.1f;
         bool isOnSlope = collisionController.IsOnSlope();
         bool isOnIce = collisionController.IsOnIce();
-        bool isJumping = false;
         
-        PlayerJumpController jumpController = GetComponent<PlayerJumpController>();
+        bool isJumping = false;
         if (jumpController != null)
             isJumping = jumpController.IsJumping() || jumpController.IsChargingJump();
+            
+        bool isGrappling = false;
+        if (grappleController != null)
+            isGrappling = grappleController.GetCurrentState() != PlayerGrappleController.GrappleState.Idle;
 
-        bool isStable = isGrounded && !isOnSlope && !isOnIce && !isJumping && !isMoving;
+        bool isStable = isGrounded && !isOnSlope && !isOnIce && !isJumping && !isGrappling && !isMoving;
 
+        bool justLanded = isGrounded && !wasGrounded && hasJumped;
+        
+        if (justLanded)
+        {
+            jumpLandedTimer = 0f;
+            
+            if (showDebugInfo)
+                Debug.Log("Just landed from a jump");
+        }
+        
+        if (isGrounded && hasJumped && !isJumping)
+        {
+            jumpLandedTimer += Time.deltaTime;
+            
+            if (jumpLandedTimer >= jumpCooldownBeforeSave && isStable)
+            {
+                if (showDebugInfo)
+                    Debug.Log("Successful landing after jump - updating safe positions");
+                
+                SaveCurrentPosition();
+                hasJumped = false;
+            }
+        }
+        
         if (isGrounded && !wasGrounded)
         {
             groundedTimer = 0f;
         }
-        else if (isStable)
+        else if (isStable && !hasJumped)
         {
             groundedTimer += Time.deltaTime;
             
@@ -240,6 +331,28 @@ public class PlayerSaveSystem : MonoBehaviour
         saveData.positionY = lastSafePosition.y;
         saveData.hasData = true;
         SaveToFile();
+        
+        if (showDebugInfo)
+            Debug.Log($"Saved current position: {lastSafePosition}");
+    }
+
+    private void TeleportToJumpPosition()
+    {
+        if (!hasJumpPosition) return;
+        
+        if (rb != null)
+            rb.velocity = Vector2.zero;
+        
+        if (jumpController != null && jumpController.IsChargingJump())
+            jumpController.CancelJumpCharge();
+        
+        if (grappleController != null && grappleController.GetCurrentState() != PlayerGrappleController.GrappleState.Idle)
+            grappleController.ReleaseGrapple();
+        
+        transform.position = lastJumpPosition;
+        
+        if (showDebugInfo)
+            Debug.Log($"Teleported to jump position: {lastJumpPosition}");
     }
 
     private void TeleportToSafePosition()
@@ -249,14 +362,10 @@ public class PlayerSaveSystem : MonoBehaviour
         if (rb != null)
             rb.velocity = Vector2.zero;
         
-        PlayerJumpController jumpController = GetComponent<PlayerJumpController>();
-        PlayerGrappleController grappleController = GetComponent<PlayerGrappleController>();
-        
         if (jumpController != null && jumpController.IsChargingJump())
             jumpController.CancelJumpCharge();
         
-        if (grappleController != null && grappleController.GetCurrentState() != null && 
-            grappleController.GetCurrentState().ToString() != "Idle")
+        if (grappleController != null && grappleController.GetCurrentState() != PlayerGrappleController.GrappleState.Idle)
             grappleController.ReleaseGrapple();
         
         transform.position = lastSafePosition;
@@ -314,12 +423,22 @@ public class PlayerSaveSystem : MonoBehaviour
         return null;
     }
 
-    public void ManualSavePosition() => SaveCurrentPosition();
+    public void ManualSavePosition() 
+    { 
+        SaveCurrentPosition();
+        lastJumpPosition = lastSafePosition;
+        hasJumpPosition = true;
+    }
+    
     public void ManualLoadPosition() => TeleportToSafePosition();
+    
+    public void TeleportToLastJumpPosition() => TeleportToJumpPosition();
+    
     public void ClearSaveData()
     {
         saveData = new SaveData();
         hasSavedPosition = false;
+        hasJumpPosition = false;
         furthestCheckpointReached = 0;
         
         try
@@ -332,13 +451,32 @@ public class PlayerSaveSystem : MonoBehaviour
             Debug.LogError($"Error deleting save file: {e.Message}");
         }
     }
+    
+    public Vector3 GetLastJumpPosition() => lastJumpPosition;
+    
+    public void RewindToLastJumpPosition()
+    {
+        if (!hasJumpPosition) return;
+        
+        if (showDebugInfo)
+            Debug.Log("Rewind powerup activated!");
+            
+        TeleportToJumpPosition();
+    }
 
     private void OnDrawGizmos()
     {
         if (hasSavedPosition)
         {
-            Gizmos.color = gizmoColor;
+            Gizmos.color = Color.blue;
             Gizmos.DrawWireSphere(lastSafePosition, 0.5f);
+        }
+        
+        if (hasJumpPosition)
+        {
+            Gizmos.color = safePositionGizmoColor;
+            Gizmos.DrawWireSphere(lastJumpPosition, 0.7f);
+            Gizmos.DrawIcon(lastJumpPosition, "checkpoint.png", true);
         }
     }
 }
