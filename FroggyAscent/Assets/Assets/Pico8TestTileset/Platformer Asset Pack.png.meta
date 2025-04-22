@@ -2151,6 +2151,69 @@ TextureImporter:
       indices: 
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: Platformer Asset Pack_0
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 56
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 07b06713247744aea934affddf459a95
+      internalID: 451893101
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Platformer Asset Pack_1
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 48
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fa6427efdba894d879002640e8d08cb1
+      internalID: -577575277
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Platformer Asset Pack_2
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 40
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 57298cd6ba6de49bdb3f4e574e9c5996
+      internalID: -2074822009
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     physicsShape: []
     bones: []
@@ -2187,10 +2250,13 @@ TextureImporter:
       ML-W: 1588091125
       MR-G: -85468930
       MR-W: -597534872
+      Platformer Asset Pack_0: 451893101
+      Platformer Asset Pack_1: -577575277
       Platformer Asset Pack_10: 331120815
       Platformer Asset Pack_11: 1293651413
       Platformer Asset Pack_18: 1650838661
       Platformer Asset Pack_19: 495820247
+      Platformer Asset Pack_2: -2074822009
       Platformer Asset Pack_20: -44930695
       Platformer Asset Pack_21: 1236742361
       Platformer Asset Pack_22: -1380372809
