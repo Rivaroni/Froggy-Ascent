@@ -7,12 +7,9 @@ public class GrapplingGun : MonoBehaviour
     [Header("Scripts Ref:")]
     public GrapplingHook grappleRope;
 
-    [Header("Layers Settings:")]
-    [SerializeField] private bool grappleToAll = false;
-    [SerializeField] private LayerMask grappableLayers;
-
     [Header("Tag Settings:")]
-    [SerializeField] private List<string> nonGrappableTags = new List<string>() { "Slope" };
+    [SerializeField] private string grappableTag = "Grappable";
+    [SerializeField] private List<string> nonGrappableTags = new List<string>() { "Slope", "Player" };
 
     [Header("Transform Ref:")]
     public Transform gunHolder;
@@ -75,12 +72,10 @@ public class GrapplingGun : MonoBehaviour
     private float currentLaunchSpeed;
     private Vector2 adjustedGrapplePoint;
     
-    // Track if minimumPlayerDistance was changed
     private float previousMinimumDistance;
     private bool distanceChanged = false;
     private float lastDistanceEnforceTime = 0f;
 
-    // Camera bounds reference
     private CameraManager cameraManager;
     private float leftWorldBound;
     private float rightWorldBound;
@@ -92,11 +87,12 @@ public class GrapplingGun : MonoBehaviour
         currentLaunchSpeed = launchSpeed;
         previousMinimumDistance = minimumPlayerDistance;
 
-        // Find the camera manager
+        // Completely ignore collisions between grapple and player
+        Physics2D.IgnoreLayerCollision(LayerMask.NameToLayer("Grapple"), LayerMask.NameToLayer("Player"), true);
+        
         cameraManager = FindObjectOfType<CameraManager>();
         if (cameraManager != null)
         {
-            // Get world bounds from camera manager
             leftWorldBound = cameraManager.GetLeftWorldBound() + leftBoundOffset;
             rightWorldBound = cameraManager.GetRightWorldBound() - rightBoundOffset;
         }
@@ -109,7 +105,6 @@ public class GrapplingGun : MonoBehaviour
 
     private void Update()
     {
-        // Check if minimum distance changed since last frame
         if (previousMinimumDistance != minimumPlayerDistance)
         {
             previousMinimumDistance = minimumPlayerDistance;
@@ -122,10 +117,8 @@ public class GrapplingGun : MonoBehaviour
             UpdateGrapplePointPosition();
         }
         
-        // Always enforce minimum distance when actively swinging
         if (m_springJoint2D && m_springJoint2D.enabled && validGrapple)
         {
-            // Continually enforce minimum distance while swinging
             EnforceMinimumDistance();
         }
 
@@ -139,41 +132,28 @@ public class GrapplingGun : MonoBehaviour
     
     private void FixedUpdate()
     {
-        // Use FixedUpdate for physics-based adjustments
         if (m_springJoint2D && m_springJoint2D.enabled && validGrapple)
         {
-            // Actively pull the player to the minimum distance
             ApplyDistancePull();
         }
     }
     
-    // This method actively pulls the player toward the minimum distance
     private void ApplyDistancePull()
     {
         if (!m_rigidbody || !m_springJoint2D.enabled) return;
         
-        // Calculate current distance to grapple point
         float currentDistance = Vector2.Distance(transform.position, grapplePoint);
-        
-        // Calculate direction from player to grapple point
         Vector2 pullDirection = (grapplePoint - (Vector2)transform.position).normalized;
-        
-        // Calculate force based on distance difference
         float targetDistance = minimumPlayerDistance;
         float distanceDifference = currentDistance - targetDistance;
-        
-        // Only pull if we're not at the target distance
-        // Apply a small deadzone to prevent oscillation
         float deadzone = 0.1f;
         
         if (Mathf.Abs(distanceDifference) > deadzone)
         {
-            // If we're too close, push away
             if (distanceDifference < 0)
             {
                 m_rigidbody.AddForce(-pullDirection * distancePullForce, ForceMode2D.Force);
             }
-            // If we're too far and the distance was just changed, pull in
             else if (distanceDifference > 0 && (distanceChanged || Time.time - lastDistanceEnforceTime > 0.2f))
             {
                 m_rigidbody.AddForce(pullDirection * distancePullForce, ForceMode2D.Force);
@@ -182,51 +162,37 @@ public class GrapplingGun : MonoBehaviour
         }
         else
         {
-            // We're at the target distance, reset flag
             distanceChanged = false;
         }
     }
     
-    // This method ensures the player stays at the minimum distance
     private void EnforceMinimumDistance()
     {
         if (m_springJoint2D && m_springJoint2D.enabled)
         {
-            // Set the joint distance to the minimum distance
-            // This makes it act as a hard constraint
             m_springJoint2D.distance = minimumPlayerDistance;
         }
     }
     
-    // Called when minimumPlayerDistance changes in the inspector
     private void UpdateMinimumDistance()
     {
         if (validGrapple && m_springJoint2D && m_springJoint2D.enabled)
         {
-            // Update the joint distance directly
             m_springJoint2D.distance = minimumPlayerDistance;
-            
-            // Force immediate pull to new distance
             distanceChanged = true;
-            lastDistanceEnforceTime = 0f; // Reset timer to force immediate pull
+            lastDistanceEnforceTime = 0f;
         }
     }
 
     private void UpdateGrapplePointPosition()
     {
-        // Get the current grapple point (respecting moving platforms)
         grapplePoint = (Vector2)attachedPlatform.TransformPoint(localAttachPoint);
         grappleDistanceVector = grapplePoint - (Vector2)gunPivot.position;
         
         if (m_springJoint2D && m_springJoint2D.enabled)
         {
-            // Always keep the pivot at the exact grapple point
             m_springJoint2D.connectedAnchor = grapplePoint;
-            
-            // Set anchor to center of player
             m_springJoint2D.anchor = Vector2.zero;
-            
-            // Enforce minimum distance
             EnforceMinimumDistance();
         }
     }
@@ -235,49 +201,61 @@ public class GrapplingGun : MonoBehaviour
     {
         RaycastHit2D hit;
         
-        if (grapplePointRadius <= 0.05f)
+        // Get all hits along the ray, filtering out player objects
+        RaycastHit2D[] hits = Physics2D.RaycastAll(firePoint.position, direction, maxDistnace);
+        hit = new RaycastHit2D();
+        
+        foreach (RaycastHit2D rayHit in hits)
         {
-            hit = Physics2D.Raycast(firePoint.position, direction, maxDistnace, grappableLayers);
-        }
-        else
-        {
-            hit = Physics2D.CircleCast(firePoint.position, grapplePointRadius, direction, maxDistnace, grappableLayers);
+            if (rayHit.collider != null)
+            {
+                // Skip the hit if it's the player
+                if (rayHit.transform.CompareTag("Player") || rayHit.transform.gameObject.layer == LayerMask.NameToLayer("Player"))
+                {
+                    continue;
+                }
+                
+                // Take the first non-player hit
+                hit = rayHit;
+                break;
+            }
         }
         
         hitObject = null;
         isAttachedToMovingPlatform = false;
         attachedPlatform = null;
         
-        if (hit.collider != null && (((1 << hit.transform.gameObject.layer) & grappableLayers) != 0 || grappleToAll))
+        hitObject = null;
+        isAttachedToMovingPlatform = false;
+        attachedPlatform = null;
+        
+        if (hit.collider != null)
         {
             hitObject = hit.transform.gameObject;
+            grapplePoint = hit.point;
             
-            if (nonGrappableTags.Contains(hitObject.tag))
+            bool isGrappable = hitObject.CompareTag(grappableTag);
+            bool isNonGrappableTag = nonGrappableTags.Contains(hitObject.tag);
+            
+            if (isNonGrappableTag || !isGrappable)
             {
-                Debug.Log($"Cannot grapple to tag: {hitObject.tag}");
-                grapplePoint = hit.point;
                 validGrapple = false;
+                Debug.Log($"Cannot grapple to this object: {hitObject.name} (needs {grappableTag} tag)");
+            }
+            else if (respectCameraBounds && !IsPointWithinCameraBounds(hit.point))
+            {
+                validGrapple = false;
+                Debug.Log("Grapple point outside camera bounds");
             }
             else
             {
-                // Check if hit point is within camera horizontal bounds
-                if (respectCameraBounds && !IsPointWithinCameraBounds(hit.point))
+                validGrapple = true;
+                
+                if (hitObject.CompareTag("MovingPlatform"))
                 {
-                    Debug.Log("Grapple point outside camera bounds");
-                    grapplePoint = hit.point; // We still set the point for visual feedback
-                    validGrapple = false;
-                }
-                else
-                {
-                    validGrapple = true;
-                    grapplePoint = hit.point;
-                    
-                    if (hitObject.CompareTag("MovingPlatform"))
-                    {
-                        isAttachedToMovingPlatform = true;
-                        attachedPlatform = hitObject.transform;
-                        localAttachPoint = attachedPlatform.InverseTransformPoint(hit.point);
-                    }
+                    isAttachedToMovingPlatform = true;
+                    attachedPlatform = hitObject.transform;
+                    localAttachPoint = attachedPlatform.InverseTransformPoint(hit.point);
                 }
             }
         }
@@ -289,7 +267,6 @@ public class GrapplingGun : MonoBehaviour
         grappleDistanceVector = grapplePoint - (Vector2)gunPivot.position;
         grappleRope.enabled = true;
         
-        // Calculate dynamic launch speed based on distance
         if (useDynamicLaunchSpeed && validGrapple)
         {
             float grappleDistance = grappleDistanceVector.magnitude;
@@ -301,33 +278,22 @@ public class GrapplingGun : MonoBehaviour
         }
     }
 
-    // Check if a point is within the camera's horizontal bounds
     private bool IsPointWithinCameraBounds(Vector2 point)
     {
-        // If camera manager not found or bounds respect is turned off, return true
         if (!respectCameraBounds || cameraManager == null)
             return true;
 
-        // Update bounds in case they've changed
         leftWorldBound = cameraManager.GetLeftWorldBound() + leftBoundOffset;
         rightWorldBound = cameraManager.GetRightWorldBound() - rightBoundOffset;
 
-        // Check if point is within horizontal bounds
         return point.x >= leftWorldBound && point.x <= rightWorldBound;
     }
 
     private void CalculateLaunchSpeed(float distance)
     {
-        // Clamp the distance between min and max launch distance
         float clampedDistance = Mathf.Clamp(distance, minLaunchDistance, maxLaunchDistance);
-        
-        // Calculate normalized distance (0 to 1)
         float normalizedDistance = (clampedDistance - minLaunchDistance) / (maxLaunchDistance - minLaunchDistance);
-        
-        // Apply animation curve for more control
         float curveValue = launchSpeedCurve.Evaluate(normalizedDistance);
-        
-        // Calculate final launch speed
         currentLaunchSpeed = Mathf.Lerp(minLaunchSpeed, maxLaunchSpeed, curveValue);
     }
 
@@ -335,15 +301,12 @@ public class GrapplingGun : MonoBehaviour
     {
         validGrapple = false;
         
-        // For visual feedback, clamp the invalid grapple point to camera bounds if enabled
         if (respectCameraBounds && cameraManager != null)
         {
             Vector2 potentialPoint = (Vector2)firePoint.position + direction * maxDistnace;
-            
-            // Clamp the point horizontally to camera bounds
             potentialPoint.x = Mathf.Clamp(potentialPoint.x, 
-                                           cameraManager.GetLeftWorldBound() + leftBoundOffset,
-                                           cameraManager.GetRightWorldBound() - rightBoundOffset);
+                                          cameraManager.GetLeftWorldBound() + leftBoundOffset,
+                                          cameraManager.GetRightWorldBound() - rightBoundOffset);
             
             grapplePoint = potentialPoint;
         }
@@ -508,7 +471,6 @@ public class GrapplingGun : MonoBehaviour
             Gizmos.DrawWireSphere(grapplePoint, 0.2f);
         }
 
-        // Draw camera bounds if enabled
         if (respectCameraBounds && cameraManager != null)
         {
             float leftBound = cameraManager.GetLeftWorldBound() + leftBoundOffset;
