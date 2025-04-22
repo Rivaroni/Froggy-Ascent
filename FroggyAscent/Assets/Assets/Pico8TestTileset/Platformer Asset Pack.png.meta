@@ -2160,7 +2160,7 @@ TextureImporter:
         width: 8
         height: 8
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
@@ -2181,7 +2181,7 @@ TextureImporter:
         width: 8
         height: 8
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
@@ -2202,7 +2202,7 @@ TextureImporter:
         width: 8
         height: 8
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       outline: []
       physicsShape: []
@@ -2210,6 +2210,48 @@ TextureImporter:
       bones: []
       spriteID: 57298cd6ba6de49bdb3f4e574e9c5996
       internalID: -2074822009
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Platformer Asset Pack_3
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 32
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e0549140c1c5647c3b2c38a4dd2330f7
+      internalID: -1286071424
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Platformer Asset Pack_4
+      rect:
+        serializedVersion: 2
+        x: 104
+        y: 32
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a657b40dae6dd44f78a121caefb41a8d
+      internalID: -434718499
       vertices: []
       indices: 
       edges: []
@@ -2261,6 +2303,7 @@ TextureImporter:
       Platformer Asset Pack_21: 1236742361
       Platformer Asset Pack_22: -1380372809
       Platformer Asset Pack_23: -1599384106
+      Platformer Asset Pack_3: -1286071424
       Platformer Asset Pack_30: -1656998026
       Platformer Asset Pack_31: 2001504637
       Platformer Asset Pack_32: 1909623973
@@ -2271,6 +2314,7 @@ TextureImporter:
       Platformer Asset Pack_37: 2119078936
       Platformer Asset Pack_38: 995054351
       Platformer Asset Pack_39: 1128758655
+      Platformer Asset Pack_4: -434718499
       Platformer Asset Pack_40: -215660594
       Platformer Asset Pack_41: 298895915
       Platformer Asset Pack_42: -1146298651
