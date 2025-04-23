@@ -429,6 +429,42 @@ public class PlayerSaveSystem : MonoBehaviour
         lastJumpPosition = lastSafePosition;
         hasJumpPosition = true;
     }
+
+    public void SaveToNearestCheckpoint()
+{
+    if (checkpoints == null || checkpoints.Length == 0) return;
+    
+    Transform nearestCheckpoint = null;
+    float nearestDistance = float.MaxValue;
+    int nearestIndex = 0;
+    
+    for (int i = 0; i < checkpoints.Length; i++)
+    {
+        if (checkpoints[i] == null) continue;
+        
+        float distance = Vector3.Distance(transform.position, checkpoints[i].position);
+        if (distance < nearestDistance)
+        {
+            nearestDistance = distance;
+            nearestCheckpoint = checkpoints[i];
+            nearestIndex = i;
+        }
+    }
+    
+    if (nearestCheckpoint != null)
+    {
+        Vector3 checkpointPos = nearestCheckpoint.position;
+        saveData.positionX = checkpointPos.x;
+        saveData.positionY = checkpointPos.y;
+        saveData.hasData = true;
+        saveData.checkpoint = nearestIndex;
+        
+        SaveToFile();
+        
+        if (showDebugInfo)
+            Debug.Log($"Saved to nearest checkpoint: {nearestIndex} at position {checkpointPos}");
+    }
+}
     
     public void ManualLoadPosition() => TeleportToSafePosition();
     

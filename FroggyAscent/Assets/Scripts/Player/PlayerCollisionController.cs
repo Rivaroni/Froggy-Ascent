@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 [RequireComponent(typeof(Collider2D))]
@@ -47,6 +48,8 @@ public class PlayerCollisionController : MonoBehaviour
     private bool forceVerticalJumpMode;
     private bool isCollidingWithCeiling;
     private bool ceilingHitDetected;
+    private bool shouldDetachFromParent = false;
+    public bool isExiting = false;
 
     private Collider2D playerCollider;
     private Rigidbody2D rb;
@@ -95,6 +98,12 @@ public class PlayerCollisionController : MonoBehaviour
 //            Debug.Log("Ceiling hit detected");
             SwitchToBounceMaterial();
             animationController.SetHit(true);
+        }
+
+        if (shouldDetachFromParent && !isExiting)
+        {
+            transform.parent = null;
+            shouldDetachFromParent = false;
         }
 
 
@@ -730,7 +739,7 @@ public class PlayerCollisionController : MonoBehaviour
     {
         if (collision.gameObject.CompareTag("MovingPlatform"))
         {
-            transform.parent = null;
+            shouldDetachFromParent = true;
         }
 
         if (collision.gameObject.CompareTag("Slippery"))
@@ -849,4 +858,11 @@ public class PlayerCollisionController : MonoBehaviour
             }
         }
     }
+
+    private void OnApplicationQuit()
+    {
+        isExiting = true;
+        transform.parent = null;
+    }
+
 }

@@ -77,7 +77,7 @@ public class MenuSelectionManager : MonoBehaviour
         StoreOriginalTransforms();
         SetInitialButtonStates();
         
-        Debug.Log("Menu has " + menuButtons.Count + " items configured.");
+//        Debug.Log("Menu has " + menuButtons.Count + " items configured.");
         
         isInitialized = true;
         UpdateSelection(false);
@@ -204,40 +204,83 @@ public class MenuSelectionManager : MonoBehaviour
         navigationResetCoroutine = StartCoroutine(ResetNavigationFlag());
     }
     
-    public void SelectCurrentItem()
+public void SelectCurrentItem()
+{
+    if (enableLogging)
+        Debug.Log("SelectCurrentItem called, current index: " + currentSelectedIndex);
+    
+    if (confirmSound != null)
+        confirmSound.Play();
+        
+    string selectedItemName = menuButtons[currentSelectedIndex].menuItem.name;
+    Debug.Log("Selected: " + selectedItemName);
+
+    PauseManager pauseManager = FindObjectOfType<PauseManager>();
+    
+    switch (selectedItemName)
     {
-        if (enableLogging)
-            Debug.Log("SelectCurrentItem called, current index: " + currentSelectedIndex);
-        
-        if (confirmSound != null)
-            confirmSound.Play();
-            
-        string selectedItemName = menuButtons[currentSelectedIndex].menuItem.name;
-        Debug.Log("Selected: " + selectedItemName);
-        
-        switch (selectedItemName)
+        case "StartGame":
+        if (PixelTransition.Instance != null)
         {
-            case "StartGame":
-            if (PixelTransition.Instance != null)
-            {
-                PixelTransition.Instance.TransitionToScene("Main");
-            }
-            else
-            {
-                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex + 1);
-            }
-                break;
-            case "Settings":
-                Debug.Log("Opening settings...");
-                break;
-            case "Credits":
-                Debug.Log("Showing credits...");
-                break;
-            default:
-                Debug.Log("No action defined for menu item: " + selectedItemName);
-                break;
+            PixelTransition.Instance.TransitionToScene("Main");
         }
+        else
+        {
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex + 1);
+        }
+            break;
+        case "ResumeGame":
+            if(pauseManager != null)
+                pauseManager.Resume();
+            break;
+        case "Settings":
+            Debug.Log("Opening settings...");
+            break;
+        case "Credits":
+            Debug.Log("Showing credits...");
+            break;
+        case "Exit":
+        PlayerSaveSystem playerSaveSystem = FindObjectOfType<PlayerSaveSystem>();
+        PlayerCollisionController collisionController = FindObjectOfType<PlayerCollisionController>();
+
+        if(collisionController != null)
+        {
+            collisionController.isExiting = true;
+        }
+        
+        if (playerSaveSystem != null && collisionController != null && collisionController.IsGrounded())
+        {
+            playerSaveSystem.ManualSavePosition();
+            Debug.Log("Player position saved before exiting to menu");
+        }
+        else if (playerSaveSystem != null)
+        {
+            playerSaveSystem.SaveToNearestCheckpoint();
+            Debug.Log("Player not grounded - saving to nearest checkpoint before exiting");
+        }
+        
+        if (pauseManager != null && pauseManager.IsPaused())
+        {
+            Time.timeScale = 1f;
+            
+            if (pauseManager.pauseMenu != null)
+                pauseManager.pauseMenu.SetActive(false);
+        }
+        
+        if (PixelTransition.Instance != null)
+        {
+            PixelTransition.Instance.TransitionToScene("Menu");
+        }
+        else
+        {
+            SceneManager.LoadScene("Menu");
+        }
+        break;
+        default:
+            Debug.Log("No action defined for menu item: " + selectedItemName);
+            break;
     }
+}
     
     void UpdateSelection(bool instant = false)
     {
@@ -259,7 +302,8 @@ public class MenuSelectionManager : MonoBehaviour
             squashedScale.y = 0f;
             selectedButton.leftArrow.transform.localScale = squashedScale;
             selectedButton.leftArrow.transform.DOScale(selectedButton.originalLeftArrowScale, 0.15f)
-                .SetEase(Ease.OutElastic, 0.3f, 0.7f);
+                .SetEase(Ease.OutElastic, 0.3f, 0.7f)
+                .SetUpdate(true);
         }
             
         if (selectedButton.rightArrow != null)
@@ -269,7 +313,8 @@ public class MenuSelectionManager : MonoBehaviour
             squashedScale.y = 0f;
             selectedButton.rightArrow.transform.localScale = squashedScale;
             selectedButton.rightArrow.transform.DOScale(selectedButton.originalRightArrowScale, 0.15f)
-                .SetEase(Ease.OutElastic, 0.3f, 0.7f);
+                .SetEase(Ease.OutElastic, 0.3f, 0.7f)
+                .SetUpdate(true);
         }
         
         if (!instant && selectedButton.leftArrow != null && selectedButton.rightArrow != null)
@@ -292,7 +337,7 @@ public class MenuSelectionManager : MonoBehaviour
                 Debug.Log($"Updated text for {selectedButton.menuItem.name}");
         }
         
-        Debug.Log("Updated selection to index: " + currentSelectedIndex + ", item: " + selectedButton.menuItem.name);
+       // Debug.Log("Updated selection to index: " + currentSelectedIndex + ", item: " + selectedButton.menuItem.name);
     }
     
     void ResetButtonState(MenuButton button)
@@ -305,6 +350,7 @@ public class MenuSelectionManager : MonoBehaviour
             squashedScale.y = 0f;
             button.leftArrow.transform.DOScale(squashedScale, 0.1f)
                 .SetEase(Ease.InQuad)
+                .SetUpdate(true)
                 .OnComplete(() => button.leftArrow.SetActive(false));
         }
             
@@ -314,6 +360,7 @@ public class MenuSelectionManager : MonoBehaviour
             squashedScale.y = 0f;
             button.rightArrow.transform.DOScale(squashedScale, 0.1f)
                 .SetEase(Ease.InQuad)
+                .SetUpdate(true)
                 .OnComplete(() => button.rightArrow.SetActive(false));
         }
         
@@ -339,6 +386,7 @@ public class MenuSelectionManager : MonoBehaviour
             KillTweenForObject(button.rightArrow);
             
         Sequence pulseSequence = DOTween.Sequence();
+        pulseSequence.SetUpdate(true);
         
         pulseSequence.AppendInterval(0.15f);
         
@@ -350,7 +398,8 @@ public class MenuSelectionManager : MonoBehaviour
             squashedScale.y = 0f;
             button.leftArrow.transform.localScale = squashedScale;
             button.leftArrow.transform.DOScale(button.originalLeftArrowScale, 0.15f)
-                .SetEase(Ease.OutElastic, 0.3f, 0.7f);
+                .SetEase(Ease.OutElastic, 0.3f, 0.7f)
+                .SetUpdate(true);
         }
         
         if (button.rightArrow != null)
@@ -360,7 +409,8 @@ public class MenuSelectionManager : MonoBehaviour
             squashedScale.y = 0f;
             button.rightArrow.transform.localScale = squashedScale;
             button.rightArrow.transform.DOScale(button.originalRightArrowScale, 0.15f)
-                .SetEase(Ease.OutElastic, 0.3f, 0.7f);
+                .SetEase(Ease.OutElastic, 0.3f, 0.7f)
+                .SetUpdate(true);
         }
         
         pulseSequence.Append(DOTween.To(() => 0f, x => {
@@ -369,7 +419,7 @@ public class MenuSelectionManager : MonoBehaviour
                 
             if (button.rightArrow != null)
                 button.rightArrow.transform.localScale = button.originalRightArrowScale * (1f + (arrowPulseScale - 1f) * x);
-        }, 1f, arrowPulseDuration / 2).SetEase(Ease.InOutSine));
+        }, 1f, arrowPulseDuration / 2).SetEase(Ease.InOutSine).SetUpdate(true));
         
         pulseSequence.Append(DOTween.To(() => 1f, x => {
             if (button.leftArrow != null)
@@ -377,7 +427,7 @@ public class MenuSelectionManager : MonoBehaviour
                 
             if (button.rightArrow != null)
                 button.rightArrow.transform.localScale = button.originalRightArrowScale * (1f + (arrowPulseScale - 1f) * (1f - x));
-        }, 0f, arrowPulseDuration / 2).SetEase(Ease.InOutSine));
+        }, 0f, arrowPulseDuration / 2).SetEase(Ease.InOutSine).SetUpdate(true));
         
         pulseSequence.SetLoops(-1, LoopType.Restart);
         
@@ -387,6 +437,7 @@ public class MenuSelectionManager : MonoBehaviour
         if (button.leftArrow != null)
         {
             Sequence leftMoveSequence = DOTween.Sequence();
+            leftMoveSequence.SetUpdate(true);
             
             leftMoveSequence.AppendInterval(0.2f);
             
@@ -415,6 +466,7 @@ public class MenuSelectionManager : MonoBehaviour
         if (button.rightArrow != null)
         {
             Sequence rightMoveSequence = DOTween.Sequence();
+            rightMoveSequence.SetUpdate(true);
             
             rightMoveSequence.AppendInterval(0.2f);
             
@@ -444,7 +496,8 @@ public class MenuSelectionManager : MonoBehaviour
         {
             Tween leftShakeTween = button.leftArrow.transform
                 .DOShakeRotation(arrowShakeDuration, arrowShakeStrength, arrowShakeVibrato, arrowShakeRandomness, false)
-                .SetEase(Ease.OutQuad);
+                .SetEase(Ease.OutQuad)
+                .SetUpdate(true);
             StoreTween(button.leftArrow, leftShakeTween, "shake");
         }
         
@@ -452,7 +505,8 @@ public class MenuSelectionManager : MonoBehaviour
         {
             Tween rightShakeTween = button.rightArrow.transform
                 .DOShakeRotation(arrowShakeDuration, arrowShakeStrength, arrowShakeVibrato, arrowShakeRandomness, false)
-                .SetEase(Ease.OutQuad);
+                .SetEase(Ease.OutQuad)
+                .SetUpdate(true);
             StoreTween(button.rightArrow, rightShakeTween, "shake");
         }
     }
@@ -464,6 +518,7 @@ public class MenuSelectionManager : MonoBehaviour
         KillTweenForObject(button.textItem);
         
         Sequence textSequence = DOTween.Sequence();
+        textSequence.SetUpdate(true);
         
         textSequence.AppendInterval(textAnimationOffset);
         
@@ -505,7 +560,14 @@ public class MenuSelectionManager : MonoBehaviour
     
     IEnumerator ResetNavigationFlag()
     {
-        yield return new WaitForSeconds(0.15f);
+        float waitDuration = 0.15f;
+        float startTime = Time.unscaledTime;
+        
+        while (Time.unscaledTime < startTime + waitDuration)
+        {
+            yield return null;
+        }
+        
         isNavigating = false;
         navigationResetCoroutine = null;
         

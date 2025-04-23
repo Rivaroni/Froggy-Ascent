@@ -9203,7 +9203,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -7.4, y: -0.21700096}
+  m_AnchoredPosition: {x: -8, y: -0.21700096}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &459322401
@@ -9640,7 +9640,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: -180}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 6, y: -0.22}
+  m_AnchoredPosition: {x: 6.5, y: -0.22}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &497985254
@@ -29850,7 +29850,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: -180}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 7.4, y: -0.21700096}
+  m_AnchoredPosition: {x: 8, y: -0.21700096}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &978968777
@@ -29959,7 +29959,7 @@ CompositeCollider2D:
   m_IsTrigger: 0
   m_UsedByEffector: 0
   m_UsedByComposite: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: -0.09, y: 0}
   m_GeometryType: 0
   m_GenerationType: 0
   m_EdgeRadius: 0.16
@@ -30004,10 +30004,10 @@ CompositeCollider2D:
         Y: -200000000
   m_CompositePaths:
     m_Paths:
-    - - {x: -6.0174603, y: -20}
-      - {x: -10, y: -16.017462}
-      - {x: -9.997013, y: -18.001493}
-      - {x: -7.9941425, y: -20}
+    - - {x: -6.1074605, y: -20}
+      - {x: -10.09, y: -16.017462}
+      - {x: -10.087013, y: -18.001493}
+      - {x: -8.084143, y: -20}
   m_VertexDistance: 0.86
   m_OffsetDistance: 0.01
   m_UseDelaunayMesh: 0
@@ -33414,6 +33414,7 @@ GameObject:
   - component: {fileID: 1315441944}
   - component: {fileID: 1315441943}
   - component: {fileID: 1315441946}
+  - component: {fileID: 1315441947}
   m_Layer: 5
   m_Name: JumpButton
   m_TagString: Untagged
@@ -37240,6 +37241,24 @@ MonoBehaviour:
     callback:
       m_PersistentCalls:
         m_Calls: []
+--- !u!114 &1315441947
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1315441941}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 43ffa5fc2add34d1ab3a5c866c9d3f63, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  buttonType: 2
+  menuManager: {fileID: 874491955}
+  buttonImage: {fileID: 545494177}
+  normalColor: {r: 1, g: 1, b: 1, a: 1}
+  pressedColor: {r: 0.8, g: 0.8, b: 0.8, a: 1}
+  debugMode: 0
 --- !u!1 &1316595121
 GameObject:
   m_ObjectHideFlags: 0
@@ -38022,7 +38041,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -6, y: -0.22}
+  m_AnchoredPosition: {x: -6.5, y: -0.22}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1357876818
@@ -43857,7 +43876,6 @@ GameObject:
   - component: {fileID: 1736209037}
   - component: {fileID: 1736209036}
   - component: {fileID: 1736209035}
-  - component: {fileID: 1736209039}
   m_Layer: 5
   m_Name: PauseButton
   m_TagString: Untagged
@@ -43958,29 +43976,17 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 657108350}
-        m_TargetAssemblyTypeName: UnityEngine.GameObject, UnityEngine
-        m_MethodName: SetActive
-        m_Mode: 6
+      - m_Target: {fileID: 2023943527}
+        m_TargetAssemblyTypeName: PauseManager, Assembly-CSharp
+        m_MethodName: TogglePause
+        m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
           m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
           m_IntArgument: 0
           m_FloatArgument: 0
           m_StringArgument: 
-          m_BoolArgument: 1
-        m_CallState: 2
-      - m_Target: {fileID: 874491954}
-        m_TargetAssemblyTypeName: UnityEngine.GameObject, UnityEngine
-        m_MethodName: SetActive
-        m_Mode: 6
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 1
+          m_BoolArgument: 0
         m_CallState: 2
 --- !u!114 &1736209037
 MonoBehaviour:
@@ -44020,19 +44026,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1736209033}
   m_CullTransparentMesh: 1
---- !u!114 &1736209039
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1736209033}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3cd8c63ec8c124753965fc0a1bfb0fae, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  modeButton: {fileID: 1845842973}
 --- !u!1 &1753839697
 GameObject:
   m_ObjectHideFlags: 0
@@ -51579,7 +51572,7 @@ MonoBehaviour:
   modeToggleButton: {fileID: 1845842976}
   modeToggleCooldown: 0.3
   grappleModeJumpCooldown: 0.35
-  debugControls: 0
+  debugControls: 1
 --- !u!114 &1944464485
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -51638,6 +51631,7 @@ MonoBehaviour:
   minBounce: 0.6
   maxBounce: 0.8
   isVerticalJump: 0
+  isExiting: 0
 --- !u!114 &1944464487
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -55686,6 +55680,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2023943526}
+  - component: {fileID: 2023943527}
   m_Layer: 0
   m_Name: PauseManager
   m_TagString: Untagged
@@ -55708,6 +55703,28 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2023943527
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2023943525}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3cd8c63ec8c124753965fc0a1bfb0fae, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  isPaused: 0
+  onGamePaused:
+    m_PersistentCalls:
+      m_Calls: []
+  onGameResumed:
+    m_PersistentCalls:
+      m_Calls: []
+  pauseMenu: {fileID: 657108350}
+  menuManager: {fileID: 874491954}
+  playerInputController: {fileID: 1944464484}
 --- !u!1 &2029974937
 GameObject:
   m_ObjectHideFlags: 0
