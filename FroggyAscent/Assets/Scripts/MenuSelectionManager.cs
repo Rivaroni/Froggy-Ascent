@@ -45,6 +45,10 @@ public class MenuSelectionManager : MonoBehaviour
     public AudioSource selectionSound;
     public AudioSource confirmSound;
 
+    public GameObject leftMoveButton;
+    public GameObject rightMoveButton;
+    public GameObject modeButton;
+
     [Header("Animation Settings")]
     public float scaleDuration = 0.3f;
     public float colorChangeDuration = 0.2f;
@@ -100,6 +104,43 @@ public class MenuSelectionManager : MonoBehaviour
     {
         KillAllTweens();
     }
+
+    public void HideAllMenus()
+{
+    // Kill all active animations
+    KillAllTweens();
+    
+    // Reset all button states
+    foreach (var group in menuGroups)
+    {
+        // Reset the selection index to default
+        group.currentSelectedIndex = group.defaultSelectedIndex;
+        
+        // Reset all buttons in the group
+        foreach (MenuButton button in group.menuButtons)
+        {
+            ResetButtonState(button);
+        }
+        
+        // Hide the UI container
+        if (group.uiContainer != null)
+        {
+            group.uiContainer.SetActive(false);
+        }
+    }
+    
+    // Clear current group name
+    currentGroupName = "";
+    
+    // Reset navigation flag
+    isNavigating = false;
+    
+    if (navigationResetCoroutine != null)
+    {
+        StopCoroutine(navigationResetCoroutine);
+        navigationResetCoroutine = null;
+    }
+}
 
     private void StoreOriginalTransforms()
     {
@@ -351,6 +392,18 @@ public class MenuSelectionManager : MonoBehaviour
             case "BackToPause":
                 SetActiveGroup("PauseMenu");
                 break;
+            case "BackToSettings":
+                if(leftMoveButton != null && rightMoveButton != null)
+                    leftMoveButton.SetActive(true);
+                    rightMoveButton.SetActive(true);
+                SetActiveGroup("Settings");
+                break;
+            case "Audio":
+                if(leftMoveButton != null && rightMoveButton != null)
+                    leftMoveButton.SetActive(false);
+                    rightMoveButton.SetActive(false);
+                SetActiveGroup("AudioMenu");
+                break;
             case "Credits":
                 Debug.Log("Showing credits...");
                 break;
@@ -411,66 +464,56 @@ public class MenuSelectionManager : MonoBehaviour
         }
     }
 
-    void UpdateSelection(bool instant = false)
+   void UpdateSelection(bool instant = false)
+{
+    MenuUIGroup currentGroup = GetMenuGroup(currentGroupName);
+    if (currentGroup == null || currentGroup.menuButtons.Count == 0)
+        return;
+
+    int selectionIndex = currentGroup.currentSelectedIndex;
+    if (selectionIndex < 0 || selectionIndex >= currentGroup.menuButtons.Count)
     {
-        MenuUIGroup currentGroup = GetMenuGroup(currentGroupName);
-        if (currentGroup == null || currentGroup.menuButtons.Count == 0)
-            return;
-
-        int selectionIndex = currentGroup.currentSelectedIndex;
-        if (selectionIndex < 0 || selectionIndex >= currentGroup.menuButtons.Count)
-        {
-            Debug.LogError("UpdateSelection: Index out of range: " + selectionIndex);
-            return;
-        }
-
-        if (selectionSound != null && !instant && isInitialized)
-            selectionSound.Play();
-
-        MenuButton selectedButton = currentGroup.menuButtons[selectionIndex];
-
-        if (selectedButton.leftArrow != null)
-        {
-            selectedButton.leftArrow.SetActive(true);
-            Vector3 squashedScale = selectedButton.originalLeftArrowScale;
-            squashedScale.y = 0f;
-            selectedButton.leftArrow.transform.localScale = squashedScale;
-            selectedButton.leftArrow.transform.DOScale(selectedButton.originalLeftArrowScale, 0.15f)
-                .SetEase(Ease.OutElastic, 0.3f, 0.7f)
-                .SetUpdate(true);
-        }
-
-        if (selectedButton.rightArrow != null)
-        {
-            selectedButton.rightArrow.SetActive(true);
-            Vector3 squashedScale = selectedButton.originalRightArrowScale;
-            squashedScale.y = 0f;
-            selectedButton.rightArrow.transform.localScale = squashedScale;
-            selectedButton.rightArrow.transform.DOScale(selectedButton.originalRightArrowScale, 0.15f)
-                .SetEase(Ease.OutElastic, 0.3f, 0.7f)
-                .SetUpdate(true);
-        }
-
-        if (!instant && selectedButton.leftArrow != null && selectedButton.rightArrow != null)
-        {
-            AnimateArrows(selectedButton);
-        }
-
-        if (selectedButton.menuText != null)
-        {
-            Color targetColor = selectedButton.highlightedColor;
-            targetColor.a = selectedButton.menuText.color.a;
-            selectedButton.menuText.color = targetColor;
-
-            if (!instant && isInitialized)
-            {
-                AnimateTextChoppy(selectedButton);
-            }
-
-            if (enableLogging)
-                Debug.Log($"Updated text for {selectedButton.menuItem.name}");
-        }
+        Debug.LogError("UpdateSelection: Index out of range: " + selectionIndex);
+        return;
     }
+
+    if (selectionSound != null && !instant && isInitialized)
+        selectionSound.Play();
+
+    MenuButton selectedButton = currentGroup.menuButtons[selectionIndex];
+
+    if (selectedButton.leftArrow != null)
+    {
+        selectedButton.leftArrow.SetActive(true);
+        selectedButton.leftArrow.transform.localScale = selectedButton.originalLeftArrowScale;
+    }
+
+    if (selectedButton.rightArrow != null)
+    {
+        selectedButton.rightArrow.SetActive(true);
+        selectedButton.rightArrow.transform.localScale = selectedButton.originalRightArrowScale;
+    }
+
+    if (!instant && selectedButton.leftArrow != null && selectedButton.rightArrow != null)
+    {
+        AnimateArrows(selectedButton);
+    }
+
+    if (selectedButton.menuText != null)
+    {
+        Color targetColor = selectedButton.highlightedColor;
+        targetColor.a = selectedButton.menuText.color.a;
+        selectedButton.menuText.color = targetColor;
+
+        if (!instant && isInitialized)
+        {
+            AnimateTextChoppy(selectedButton);
+        }
+
+        if (enableLogging)
+            Debug.Log($"Updated text for {selectedButton.menuItem.name}");
+    }
+}
 
     private MenuUIGroup GetMenuGroup(string groupName)
     {

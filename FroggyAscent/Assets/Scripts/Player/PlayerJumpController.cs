@@ -189,8 +189,6 @@ public class PlayerJumpController : MonoBehaviour
             inputBufferTimer = inputBufferDuration;
             storedHorizontalInput = horizontalInput;
             isVerticalJump = false;
-            collisionController.isVerticalJump = false;
-
             if (horizontalInput * direction < 0)
             {
                 FlipDirection();
@@ -204,9 +202,7 @@ public class PlayerJumpController : MonoBehaviour
         else
         {
             storedHorizontalInput = 0f;
-            isVerticalJump = true;
-            collisionController.isVerticalJump = true;
-        }
+            isVerticalJump = true;        }
 
         bool isOnIce = icePhysicsController.IsOnIce();
         if (!isOnIce)
@@ -278,7 +274,6 @@ public class PlayerJumpController : MonoBehaviour
     {
         horizontalVelocity = 0f;
         isVerticalJump = true;
-        collisionController.isVerticalJump = true;
     }
     else
     {

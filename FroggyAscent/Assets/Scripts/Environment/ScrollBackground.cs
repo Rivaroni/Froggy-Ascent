@@ -22,8 +22,8 @@ public class ScrollBackground : MonoBehaviour
         if (rawImage != null)
         {
             Rect uvRect = rawImage.uvRect;
-            uvRect.x += speedX * Time.deltaTime;
-            uvRect.y += speedY * Time.deltaTime;
+            uvRect.x += speedX * Time.unscaledDeltaTime;
+            uvRect.y += speedY * Time.unscaledDeltaTime;
             rawImage.uvRect = uvRect;
         }
     }

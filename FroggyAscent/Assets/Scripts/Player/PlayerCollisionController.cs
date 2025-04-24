@@ -19,11 +19,6 @@ public class PlayerCollisionController : MonoBehaviour
     public int wallRayCount = 3;
     public float wallRaySpacing = 0.2f;
 
-    [Header("Ceiling Detection")]
-    public float ceilingCheckDistance = 0.15f;
-    public int ceilingRayCount = 3;
-    public float ceilingRaySpacing = 0.2f;
-
     [Header("Physics Materials")]
     public PhysicsMaterial2D bounceMat;
     public PhysicsMaterial2D normalMat;
@@ -35,8 +30,6 @@ public class PlayerCollisionController : MonoBehaviour
     public float minBounce = 0.1f;
     public float maxBounce = 1.0f;
 
-    public bool isVerticalJump = false;
-
     private bool isGrounded;
     private bool isOnIce;
     private bool onSlope;
@@ -44,10 +37,6 @@ public class PlayerCollisionController : MonoBehaviour
     private bool isCollidingWithWall;
     private bool collidingLeft;
     private bool collidingRight;
-    private bool wasJumping;
-    private bool forceVerticalJumpMode;
-    private bool isCollidingWithCeiling;
-    private bool ceilingHitDetected;
     private bool shouldDetachFromParent = false;
     public bool isExiting = false;
 
@@ -81,33 +70,13 @@ public class PlayerCollisionController : MonoBehaviour
 
     private void Update()
     {
-
-
-//        Debug.Log(onSlope);
-        if (!isVerticalJump)
-            CheckWallCollision();
-        else
-        {
-            ForceNormalMaterial();
-        }
-
-        ceilingHitDetected = CheckCeilingCollision();
-
-        if (ceilingHitDetected)
-        {
-//            Debug.Log("Ceiling hit detected");
-            SwitchToBounceMaterial();
-            animationController.SetHit(true);
-        }
+        CheckWallCollision();
 
         if (shouldDetachFromParent && !isExiting)
         {
             transform.parent = null;
             shouldDetachFromParent = false;
         }
-
-
-        wasJumping = jumpController.IsJumping();
     }
 
     public void CheckGrounded()
@@ -115,12 +84,10 @@ public class PlayerCollisionController : MonoBehaviour
         bool wasGrounded = isGrounded;
 
         Vector2 boxCenter = (Vector2)transform.position + groundCheckBoxOffset;
-
         Vector2 boxLeft = boxCenter - new Vector2(groundCheckBoxSize.x / 2, 0);
         Vector2 boxRight = boxCenter + new Vector2(groundCheckBoxSize.x / 2, 0);
 
         float dynamicDistance = 0.15f;
-
         float maxGroundCheckDistance = 0.35f;
 
         if (rb.velocity.y < -1f)
@@ -191,6 +158,7 @@ public class PlayerCollisionController : MonoBehaviour
             onSlope = false;
         }
 
+        // Handle ice physics ground detection
         if (icePhysicsController.IsOnIce() && wasGrounded)
         {
             if (!isGrounded && Mathf.Abs(rb.velocity.y) < 0.2f)
@@ -220,8 +188,8 @@ public class PlayerCollisionController : MonoBehaviour
             jumpController.CancelJumpCharge();
         }
 
+        // Check ground below for material switching
         bool groundBelow = CheckGroundBelow();
-
         if (rb.velocity.y < 0)
         {
             if (groundBelow || isGrounded)
@@ -233,36 +201,29 @@ public class PlayerCollisionController : MonoBehaviour
             }
             else if (!isGrounded && isJumping)
             {
-                if (jumpController.IsVerticalJump() && !isCollidingWithCeiling)
-                {
-                    SwitchToNormalMaterial();
-                }
-                else if (!jumpController.IsVerticalJump() || isCollidingWithCeiling)
-                {
-                    SwitchToBounceMaterial();
-                }
+                SwitchToBounceMaterial();
             }
         }
 
+        // Handle wall collisions
         if (isCollidingWithWall && !isGrounded)
         {
-            bool movingIntoWall = (collidingLeft && rb.velocity.x < -0.5f) || (collidingRight && rb.velocity.x > 0.5f);
+            bool movingIntoWall = (collidingLeft && rb.velocity.x < -0.5f) || 
+                                 (collidingRight && rb.velocity.x > 0.5f);
 
-            if (jumpController.IsVerticalJump() && !isCollidingWithCeiling)
-            {
-                SwitchToNormalMaterial();
-            }
-            else if (movingIntoWall && Mathf.Abs(rb.velocity.x) > 2f)
+            if (movingIntoWall && Mathf.Abs(rb.velocity.x) > 2f)
             {
                 SwitchToBounceMaterial();
                 animationController.SetHit(true);
             }
         }
 
+        // Update states for other components
         jumpController.SetGroundedState(isGrounded);
         movementController.SetGroundedState(isGrounded);
         movementController.SetOnSlope(onSlope);
 
+        // Handle landing
         if (isGrounded && !wasGrounded && !isOnIce)
         {
             rb.velocity = new Vector2(0f, rb.velocity.y);
@@ -273,12 +234,12 @@ public class PlayerCollisionController : MonoBehaviour
                 jumpController.CancelJumpCharge();
             }
 
-            animationController.SetHit(false);
-
             if (!isCollidingWithWall)
             {
                 SwitchToNormalMaterial();
             }
+            
+            animationController.SetHit(false);
 
             if (bounceMat != null)
                 bounceMat.bounciness = minBounce;
@@ -291,9 +252,7 @@ public class PlayerCollisionController : MonoBehaviour
         Vector2 center = transform.position;
 
         bool foundGround = false;
-
         float dynamicRayLength = rayLength;
-
         float maxRayLength = rayLength * 1.5f;
 
         if (rb.velocity.y < -1f)
@@ -324,13 +283,12 @@ public class PlayerCollisionController : MonoBehaviour
             }
         }
 
+        // Use predictive ray for fast-falling objects
         if (!foundGround && rb.velocity.y < -1f)
         {
-            Vector2 predictiveRayStart = center + new Vector2(0, 0);
-
+            Vector2 predictiveRayStart = center;
             float predictiveLength = Mathf.Min(dynamicRayLength + (Mathf.Abs(rb.velocity.y) * 0.1f), maxRayLength * 1.2f);
             float predictiveRadius = groundDetectionRadius * (1.0f + (Mathf.Abs(rb.velocity.y) * 0.05f));
-
             predictiveRadius = Mathf.Min(predictiveRadius, groundDetectionRadius * 1.5f);
 
             RaycastHit2D predictiveHit = Physics2D.CircleCast(predictiveRayStart, predictiveRadius, Vector2.down, predictiveLength, groundLayer);
@@ -365,6 +323,7 @@ public class PlayerCollisionController : MonoBehaviour
         float height = playerCollider.bounds.size.y;
         Vector2 center = transform.position;
 
+        // Left wall check
         for (int i = 0; i < wallRayCount; i++)
         {
             float yOffset = (((float)i / (wallRayCount - 1)) - 0.5f) * wallRaySpacing * height;
@@ -388,6 +347,7 @@ public class PlayerCollisionController : MonoBehaviour
             }
         }
 
+        // Right wall check
         for (int i = 0; i < wallRayCount; i++)
         {
             float yOffset = (((float)i / (wallRayCount - 1)) - 0.5f) * wallRaySpacing * height;
@@ -419,105 +379,31 @@ public class PlayerCollisionController : MonoBehaviour
             return;
         }
 
+        // Handle new wall collisions
         if (!wasCollidingWithWall && isCollidingWithWall && !isGrounded)
         {
-            bool isVerticalJump = jumpController.IsVerticalJump();
-            if (!isVerticalJump)
+            if (!onSlope)
             {
-                if (!onSlope)
-                {
-                    animationController.SetHit(true);
-                }
-            }
-            else
-            {
-                if (!onSlope)
-                {
-                    SwitchToNormalMaterial();
-                }
+                animationController.SetHit(true);
             }
         }
 
+        // Handle bounce on walls when moving fast
         if (isCollidingWithWall && !isGrounded && !onSlope)
         {
             bool movingIntoWall = (collidingLeft && rb.velocity.x < -1f) || (collidingRight && rb.velocity.x > 1f);
 
-            if (jumpController.IsVerticalJump())
-            {
-                SwitchToNormalMaterial();
-            }
-            else if (movingIntoWall && Mathf.Abs(rb.velocity.x) > 2f)
+            if (movingIntoWall && Mathf.Abs(rb.velocity.x) > 2f)
             {
                 SwitchToBounceMaterial();
                 animationController.SetHit(true);
             }
         }
-    }
-
-    private void ForceNormalMaterial()
-    {
-        if (isOnIce) return;
-
-        if (normalMat != null && playerCollider.sharedMaterial != normalMat)
-        {
-            playerCollider.sharedMaterial = normalMat;
-        }
-    }
-
-    private bool CheckCeilingCollision()
-    {
-        if (rb.velocity.y <= 0) return false;
-
-        float width = playerCollider.bounds.size.x;
-        Vector2 center = (Vector2)transform.position + Vector2.up * playerCollider.bounds.extents.y;
-
-        bool hitCeiling = false;
-
-        for (int i = 0; i < ceilingRayCount; i++)
-        {
-            float xOffset = (((float)i / (ceilingRayCount - 1)) - 0.5f) * ceilingRaySpacing * width;
-            Vector2 rayStart = center + new Vector2(xOffset, 0);
-            RaycastHit2D hit = Physics2D.CircleCast(rayStart, groundDetectionRadius, Vector2.up, ceilingCheckDistance, groundLayer);
-
-            if (hit.collider != null)
-            {
-//                Debug.Log("Hit ceilings");
-                isVerticalJump = false;
-                hitCeiling = true;
-                isCollidingWithCeiling = true;
-                SwitchToBounceMaterial();
-                animationController.SetHit(true);
-                break;
-            }
-        }
-
-        if (!hitCeiling)
-        {
-            isCollidingWithCeiling = false;
-        }
-
-        return hitCeiling;
     }
 
     public void SwitchToNormalMaterial()
     {
         if (isOnIce) return;
-
-        if (jumpController.IsJumping() && !isGrounded && rb.velocity.y > 0 &&
-            !jumpController.IsVerticalJump() && !isCollidingWithWall) return;
-
-        if (isCollidingWithWall && !jumpController.IsVerticalJump())
-        {
-            if ((collidingLeft && rb.velocity.x < -1f) || (collidingRight && rb.velocity.x > 1f))
-            {
-                return;
-            }
-        }
-
-        if (jumpController.IsVerticalJump() && isCollidingWithCeiling)
-        {
-            return;
-        }
 
         if (normalMat != null && playerCollider.sharedMaterial != normalMat)
         {
@@ -529,12 +415,6 @@ public class PlayerCollisionController : MonoBehaviour
     {
         if (isOnIce) return;
         if (onSlope) return;
-
-        if (isVerticalJump)
-        {
-            ForceNormalMaterial();
-            return;
-        }
 
         if (bounceMat != null && playerCollider.sharedMaterial != bounceMat)
         {
@@ -555,12 +435,6 @@ public class PlayerCollisionController : MonoBehaviour
         if (isOnIce) return;
         if (onSlope) return;
 
-        if (jumpController != null && jumpController.IsVerticalJump() && !isCollidingWithCeiling)
-        {
-            SwitchToNormalMaterial();
-            return;
-        }
-
         if (bounceMat != null)
         {
             bounceMat.bounciness = bounciness;
@@ -576,21 +450,10 @@ public class PlayerCollisionController : MonoBehaviour
         }
     }
 
-    public void ForceVerticalJumpMode(bool enable)
-    {
-        forceVerticalJumpMode = enable;
-
-        if (enable && !isCollidingWithCeiling)
-        {
-            SwitchToNormalMaterial();
-        }
-    }
-
     public bool IsGrounded() { return isGrounded; }
     public bool IsOnSlope() { return onSlope; }
     public bool IsOnIce() { return isOnIce; }
     public bool IsCollidingWithWall() { return isCollidingWithWall; }
-    public bool IsCollidingWithCeiling() { return isCollidingWithCeiling; }
 
     public void SetOnIce(bool onIce) { isOnIce = onIce; }
     public void SetJumping(bool jumping) { isJumping = jumping; }
@@ -620,23 +483,7 @@ public class PlayerCollisionController : MonoBehaviour
             SwitchToSlopeMaterial();
         }
 
-        bool isVerticalJump = jumpController.IsVerticalJump();
-
-        foreach (ContactPoint2D contact in collision.contacts)
-        {
-            if (Vector2.Dot(contact.normal, Vector2.down) > 0.7f && rb.velocity.y > 0)
-            {
-                isCollidingWithCeiling = true;
-                if (isVerticalJump || forceVerticalJumpMode)
-                {
-                    SwitchToBounceMaterial();
-                    animationController.SetHit(true);
-                }
-                break;
-            }
-        }
-
-        if (!isGrounded && !isVerticalJump)
+        if (!isGrounded)
         {
             animationController.SetHit(true);
         }
@@ -652,12 +499,7 @@ public class PlayerCollisionController : MonoBehaviour
                 bool movingIntoWall = (collidingLeft && rb.velocity.x < -0.5f) ||
                                      (collidingRight && rb.velocity.x > 0.5f);
 
-                if (isVerticalJump && !isCollidingWithCeiling)
-                {
-                    SwitchToNormalMaterial();
-                    return;
-                }
-                else if (movingIntoWall && Mathf.Abs(rb.velocity.x) > 2f)
+                if (movingIntoWall && Mathf.Abs(rb.velocity.x) > 2f)
                 {
                     SwitchToBounceMaterial();
                     return;
@@ -701,36 +543,10 @@ public class PlayerCollisionController : MonoBehaviour
         if (((1 << collision.gameObject.layer) & groundLayer) != 0 &&
             !isGrounded && jumpController.IsJumping())
         {
-            bool isVerticalJump = jumpController.IsVerticalJump() || forceVerticalJumpMode;
-
-            if (isVerticalJump && !isCollidingWithCeiling)
-            {
-                SwitchToNormalMaterial();
-
-                if (rb != null)
-                {
-                    Vector2 currentVel = rb.velocity;
-                    rb.velocity = new Vector2(0f, currentVel.y);
-                }
-            }
-            else if (isCollidingWithWall && !isVerticalJump)
+            if (isCollidingWithWall)
             {
                 animationController.SetHit(true);
                 SwitchToBounceMaterial();
-            }
-        }
-
-        foreach (ContactPoint2D contact in collision.contacts)
-        {
-            if (Vector2.Dot(contact.normal, Vector2.down) > 0.7f && rb.velocity.y > 0)
-            {
-                isCollidingWithCeiling = true;
-                if ((jumpController.IsVerticalJump() || forceVerticalJumpMode))
-                {
-                    SwitchToBounceMaterial();
-                    animationController.SetHit(true);
-                }
-                break;
             }
         }
     }
@@ -792,6 +608,7 @@ public class PlayerCollisionController : MonoBehaviour
                 dynamicDetectionRadius = groundDetectionRadius * (1.0f + (Mathf.Abs(rb.velocity.y) * 0.1f));
             }
 
+            // Ground check rays
             for (int i = 0; i < numberOfRays; i++)
             {
                 float xOffset = (((float)i / (numberOfRays - 1)) - 0.5f) * raySpread * width;
@@ -804,8 +621,10 @@ public class PlayerCollisionController : MonoBehaviour
                 Gizmos.DrawWireSphere(rayStart + Vector2.down * dynamicRayLength, dynamicDetectionRadius);
             }
 
+            // Wall check rays
             if (Application.isPlaying)
             {
+                // Left rays
                 for (int i = 0; i < wallRayCount; i++)
                 {
                     float yOffset = (((float)i / (wallRayCount - 1)) - 0.5f) * wallRaySpacing * height;
@@ -816,6 +635,7 @@ public class PlayerCollisionController : MonoBehaviour
                     Gizmos.DrawWireSphere(rayStart + Vector2.left * wallCheckDistance, groundDetectionRadius);
                 }
 
+                // Right rays
                 for (int i = 0; i < wallRayCount; i++)
                 {
                     float yOffset = (((float)i / (wallRayCount - 1)) - 0.5f) * wallRaySpacing * height;
@@ -826,29 +646,13 @@ public class PlayerCollisionController : MonoBehaviour
                     Gizmos.DrawWireSphere(rayStart + Vector2.right * wallCheckDistance, groundDetectionRadius);
                 }
 
-                Vector2 topCenter = (Vector2)transform.position + Vector2.up * playerCollider.bounds.extents.y;
-                for (int i = 0; i < ceilingRayCount; i++)
-                {
-                    float xOffset = (((float)i / (ceilingRayCount - 1)) - 0.5f) * ceilingRaySpacing * width;
-                    Vector2 rayStart = topCenter + new Vector2(xOffset, 0);
-
-                    Gizmos.color = isCollidingWithCeiling ? Color.magenta : Color.blue;
-                    Gizmos.DrawLine(rayStart, rayStart + Vector2.up * ceilingCheckDistance);
-                    Gizmos.DrawWireSphere(rayStart + Vector2.up * ceilingCheckDistance, groundDetectionRadius);
-                }
-
                 if (isCollidingWithWall)
                 {
                     Gizmos.color = Color.red;
                     Gizmos.DrawWireSphere(transform.position, 0.3f);
                 }
 
-                if (isCollidingWithCeiling)
-                {
-                    Gizmos.color = Color.magenta;
-                    Gizmos.DrawWireSphere(transform.position + Vector3.up * playerCollider.bounds.extents.y, 0.3f);
-                }
-
+                // Predictive ray for fast-falling
                 Vector2 predictiveRayStart = center;
                 float predictiveLength = dynamicRayLength + (Mathf.Abs(rb.velocity.y) * 0.15f);
 
@@ -864,5 +668,4 @@ public class PlayerCollisionController : MonoBehaviour
         isExiting = true;
         transform.parent = null;
     }
-
 }

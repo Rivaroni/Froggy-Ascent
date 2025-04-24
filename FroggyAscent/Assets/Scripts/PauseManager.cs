@@ -12,12 +12,14 @@ public class PauseManager : MonoBehaviour
     public UnityEvent onGameResumed;
     
     [SerializeField] public GameObject pauseMenu;
-    [SerializeField] private GameObject menuManager;
+    [SerializeField] private MenuSelectionManager menuManager;
     [SerializeField] private PlayerInputController playerInputController;
+    
+    private bool modeButtonWasActive = false;
 
     void Start()
     {
-        Resume();
+        //Resume();
         
         if (pauseMenu != null)
             pauseMenu.SetActive(false);
@@ -35,7 +37,16 @@ public class PauseManager : MonoBehaviour
             pauseMenu.SetActive(true);
 
         if (menuManager != null)
-            menuManager.SetActive(true);
+        {
+            if (menuManager.modeButton != null)
+            {
+                modeButtonWasActive = menuManager.modeButton.activeSelf;
+                menuManager.modeButton.SetActive(false);
+            }
+            
+            menuManager.gameObject.SetActive(true);
+            menuManager.SetActiveGroup("PauseMenu");
+        }
 
         if(playerInputController != null)
             playerInputController.enabled = false;
@@ -52,7 +63,23 @@ public class PauseManager : MonoBehaviour
             pauseMenu.SetActive(false);
 
         if (menuManager != null)
-            menuManager.SetActive(false);
+        {
+            if (menuManager.modeButton != null)
+            {
+                menuManager.modeButton.SetActive(modeButtonWasActive);
+            }
+            
+            if (menuManager.leftMoveButton != null)
+                menuManager.leftMoveButton.SetActive(true);
+                
+            if (menuManager.rightMoveButton != null)
+                menuManager.rightMoveButton.SetActive(true);
+                
+            
+            menuManager.HideAllMenus();
+            
+            menuManager.gameObject.SetActive(false);
+        }
 
         if(playerInputController != null)
             playerInputController.enabled = true;
@@ -72,5 +99,4 @@ public class PauseManager : MonoBehaviour
     {
         return isPaused;
     }
-    
 }

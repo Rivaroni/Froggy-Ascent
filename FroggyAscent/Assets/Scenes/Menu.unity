@@ -10431,6 +10431,9 @@ MonoBehaviour:
     currentSelectedIndex: 0
   selectionSound: {fileID: 0}
   confirmSound: {fileID: 0}
+  leftMoveButton: {fileID: 126801366}
+  rightMoveButton: {fileID: 2006677215}
+  modeButton: {fileID: 1845842973}
   scaleDuration: 0.3
   colorChangeDuration: 0.2
   selectedScale: 1.2
@@ -21727,9 +21730,6 @@ MonoBehaviour:
   wallCheckDistance: 1
   wallRayCount: 3
   wallRaySpacing: 0.65
-  ceilingCheckDistance: 0.05
-  ceilingRayCount: 2
-  ceilingRaySpacing: 0.2
   bounceMat: {fileID: 6200000, guid: bb616e21039b74941a973c7eabf45d55, type: 2}
   normalMat: {fileID: 6200000, guid: 8c4edbb01c7d44960911ce67233b8faa, type: 2}
   slopeMat: {fileID: 6200000, guid: 8c4edbb01c7d44960911ce67233b8faa, type: 2}
@@ -21737,7 +21737,6 @@ MonoBehaviour:
   slopeSlideForce: 0
   minBounce: 0.6
   maxBounce: 0.8
-  isVerticalJump: 0
   isExiting: 0
 --- !u!114 &1944464487
 MonoBehaviour:
