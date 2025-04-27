@@ -9,6 +9,7 @@ TagManager:
   - Slippery
   - Ground
   - Grappable
+  - MoveGrappable
   layers:
   - Default
   - TransparentFX
