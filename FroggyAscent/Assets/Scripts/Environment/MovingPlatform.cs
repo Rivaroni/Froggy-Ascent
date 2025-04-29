@@ -4,6 +4,7 @@ public class MovingPlatform : MonoBehaviour
 {
     public float speed = 2f;
     public float moveDistance = 3f;
+    public bool moveVertically = false;
 
     private Vector3 startingPosition;
 
@@ -14,7 +15,15 @@ public class MovingPlatform : MonoBehaviour
 
     void Update()
     {
-        float xMovement = Mathf.PingPong(Time.time * speed, moveDistance) - (moveDistance / 2f);
-        transform.position = startingPosition + new Vector3(xMovement, 0f, 0f);
+        float movement = Mathf.PingPong(Time.time * speed, moveDistance) - (moveDistance / 2f);
+        
+        if (moveVertically)
+        {
+            transform.position = startingPosition + new Vector3(0f, movement, 0f);
+        }
+        else
+        {
+            transform.position = startingPosition + new Vector3(movement, 0f, 0f);
+        }
     }
 }
