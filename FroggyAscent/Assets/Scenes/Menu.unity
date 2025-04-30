@@ -11711,6 +11711,7 @@ GameObject:
   - component: {fileID: 1170180044}
   - component: {fileID: 1170180043}
   - component: {fileID: 1170180042}
+  - component: {fileID: 1170180045}
   m_Layer: 5
   m_Name: MenuCanvas
   m_TagString: Untagged
@@ -11801,6 +11802,18 @@ Canvas:
   m_SortingLayerID: 0
   m_SortingOrder: 10
   m_TargetDisplay: 0
+--- !u!114 &1170180045
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1170180040}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e6aa0c79d16974b25b2ce4417076fec7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &1189022834
 GameObject:
   m_ObjectHideFlags: 0
@@ -22247,6 +22260,8 @@ MonoBehaviour:
   minBounce: 0.6
   maxBounce: 0.8
   isExiting: 0
+  playerNormLandVol: 0.2
+  playerHardLandVol: 0.1
 --- !u!114 &1944464487
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -27094,6 +27109,14 @@ PrefabInstance:
     - target: {fileID: 6825243317088819750, guid: 5d52004e266bc40eb924c2b6e294e6d6, type: 3}
       propertyPath: m_Name
       value: AudioManager
+      objectReference: {fileID: 0}
+    - target: {fileID: 6908932754139412934, guid: 5d52004e266bc40eb924c2b6e294e6d6, type: 3}
+      propertyPath: m_Volume
+      value: 0.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6908932754139412934, guid: 5d52004e266bc40eb924c2b6e294e6d6, type: 3}
+      propertyPath: m_PlayOnAwake
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8291129152894948978, guid: 5d52004e266bc40eb924c2b6e294e6d6, type: 3}
       propertyPath: m_LocalPosition.x

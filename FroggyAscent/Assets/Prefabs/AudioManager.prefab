@@ -307,6 +307,18 @@ MonoBehaviour:
   sfxClips:
   - {fileID: 8300000, guid: d40949889849a4f3fb217bc1c678fcef, type: 3}
   - {fileID: 8300000, guid: b8afc6c90ec5a4b20ad6b84456febb39, type: 3}
+  - {fileID: 8300000, guid: 509b1022cd3b5421b806ced192877582, type: 3}
+  - {fileID: 8300000, guid: a34d73166284445b0ac15c2c30438187, type: 3}
+  - {fileID: 8300000, guid: 7b06034fa3f004440acb8f7abf6823ff, type: 3}
+  - {fileID: 8300000, guid: bd0d643660b2d4d08a6abd7eb9ec2590, type: 3}
+  - {fileID: 8300000, guid: 240e4b2f2421c4065bc1ad4c4179dee7, type: 3}
+  - {fileID: 8300000, guid: 5be3a95b1565f4ed78b152b571133d24, type: 3}
+  - {fileID: 8300000, guid: 2c90fdf712f574f2780a9de888a1b69f, type: 3}
+  - {fileID: 8300000, guid: 02a90bcc1c69c492b9134fb06a0b969c, type: 3}
+  - {fileID: 8300000, guid: f16175899d7aa4ebb824caca026a3d89, type: 3}
   musicClips:
   - {fileID: 8300000, guid: cc400f936936d4b1a96db4890b070c65, type: 3}
   - {fileID: 8300000, guid: 35475876764494b5aa1573749a15ab43, type: 3}
+  - {fileID: 8300000, guid: f61eb99223e0144e49159282dcbf8558, type: 3}
+  - {fileID: 8300000, guid: 4f82a58ab22b84f32a5185fae0b04d53, type: 3}
+  - {fileID: 8300000, guid: 81288c2b3f8fa41deb26329b837b0f14, type: 3}

@@ -38,6 +38,7 @@ public class PauseManager : MonoBehaviour
             pauseMenu.SetActive(true);
 
         AudioManager.Instance.PlaySFXPitch("pause",pauseVolume,1.2f,1.3f);
+        AudioManager.Instance.StopMusic();
 
         if (menuManager != null)
         {
@@ -66,6 +67,7 @@ public class PauseManager : MonoBehaviour
             pauseMenu.SetActive(false);
 
         AudioManager.Instance.PlaySFXPitch("pause",pauseVolume,0.7f,0.8f);
+        AudioManager.Instance.PlayMusic("stage1",0.1f);
 
         if (menuManager != null)
         {
