@@ -47,6 +47,12 @@ public class PlayerCollisionController : MonoBehaviour
     private PlayerMovementController movementController;
     private PlayerIcePhysicsController icePhysicsController;
 
+    private bool wasHit = false;
+    private bool pendingLandSfx = false;
+
+    public float playerNormLandVol = 0.2f;
+    public float playerHardLandVol = 0.1f;
+
     private void Awake()
     {
         playerCollider = GetComponent<Collider2D>();
@@ -66,6 +72,9 @@ public class PlayerCollisionController : MonoBehaviour
 
         if (groundCheckPoint == null)
             groundCheckPoint = transform.Find("GroundCheck");
+
+        wasHit = false;
+
     }
 
     private void Update()
@@ -238,6 +247,19 @@ public class PlayerCollisionController : MonoBehaviour
             {
                 SwitchToNormalMaterial();
             }
+
+            if (wasHit || pendingLandSfx)
+            {
+                AudioManager.Instance.PlaySFXPitch("playerLand", playerHardLandVol, 0.9f, 1.1f);
+                Debug.Log("Player hard land audio played");
+                wasHit = false;
+                pendingLandSfx = false;
+            }
+            else if (!isOnIce)
+            {
+                AudioManager.Instance.PlaySFXPitch("playerNormLand", playerNormLandVol,0.95f,1.05f);
+                Debug.Log("Player normal land audio played");
+            }
             
             animationController.SetHit(false);
 
@@ -385,6 +407,8 @@ public class PlayerCollisionController : MonoBehaviour
             if (!onSlope)
             {
                 animationController.SetHit(true);
+                wasHit = true;
+                pendingLandSfx = true;
             }
         }
 
@@ -486,6 +510,13 @@ public class PlayerCollisionController : MonoBehaviour
         if (!isGrounded)
         {
             animationController.SetHit(true);
+                    wasHit = true;
+        
+            if (rb.velocity.y < 0)
+            {
+                pendingLandSfx = true;
+            }
+            AudioManager.Instance.PlaySFXPitch("playerHit", playerHardLandVol, 0.9f,1.1f);
         }
 
         animationController.SetWalking(false);

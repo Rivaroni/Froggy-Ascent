@@ -279,7 +279,7 @@ public class MenuSelectionManager : MonoBehaviour
     public void NavigateUp()
     {
         MenuUIGroup currentGroup = GetMenuGroup(currentGroupName);
-        if (currentGroup == null || currentGroup.menuButtons.Count == 0)
+        if (currentGroup == null || currentGroup.menuButtons.Count <= 1)
             return;
 
         if (navigationResetCoroutine != null)
@@ -313,7 +313,7 @@ public class MenuSelectionManager : MonoBehaviour
     public void NavigateDown()
     {
         MenuUIGroup currentGroup = GetMenuGroup(currentGroupName);
-        if (currentGroup == null || currentGroup.menuButtons.Count == 0)
+        if (currentGroup == null || currentGroup.menuButtons.Count <= 1)
             return;
 
         if (navigationResetCoroutine != null)
@@ -359,6 +359,8 @@ public class MenuSelectionManager : MonoBehaviour
 
         string selectedItemName = currentGroup.menuButtons[currentGroup.currentSelectedIndex].menuItem.name;
         Debug.Log("Selected: " + selectedItemName);
+
+        AudioManager.Instance.StopMusic();
 
         PauseManager pauseManager = FindObjectOfType<PauseManager>();
 

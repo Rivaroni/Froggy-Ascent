@@ -44,6 +44,10 @@ public class PlayerSaveSystem : MonoBehaviour
     private string saveFilePath;
     private SaveData saveData = new SaveData();
 
+    [Header("Area Music")]
+    public string[] checkpointAreaMusic;
+    private int currentMusicArea = -1;
+
     [System.Serializable]
     private class SaveData
     {
@@ -151,6 +155,33 @@ public class PlayerSaveSystem : MonoBehaviour
     private void CheckCheckpoints()
     {
         if (checkpoints == null || checkpoints.Length == 0) return;
+
+        Transform nearestCheckpoint = null;
+        float nearestDistance = float.MaxValue;
+        int nearestIndex = 0;
+        
+        for (int i = 0; i < checkpoints.Length; i++)
+        {
+            if (checkpoints[i] == null) continue;
+            
+            float distance = Vector3.Distance(transform.position, checkpoints[i].position);
+            if (distance < nearestDistance)
+            {
+                nearestDistance = distance;
+                nearestCheckpoint = checkpoints[i];
+                nearestIndex = i;
+            }
+        }
+        
+        if (nearestIndex != currentMusicArea && checkpointAreaMusic != null && 
+            nearestIndex < checkpointAreaMusic.Length && !string.IsNullOrEmpty(checkpointAreaMusic[nearestIndex]))
+        {
+            currentMusicArea = nearestIndex;
+            AudioManager.Instance.PlayMusic(checkpointAreaMusic[nearestIndex], 0.1f);
+            
+            if (showDebugInfo)
+                Debug.Log($"Changed area music to: {checkpointAreaMusic[nearestIndex]} for checkpoint {nearestIndex}");
+        }
         
         if (furthestCheckpointReached > 0)
         {

@@ -237,6 +237,8 @@ public class PlayerJumpController : MonoBehaviour
         
         animationController.TriggerJump();
 
+        AudioManager.Instance.PlaySFXPitch("playerJump", 0.1f, 0.9f, 1.1f);
+
         float r = Mathf.Clamp01((jumpForce - minJumpForce) / (maxJumpForce - minJumpForce));
         float verticalVelocity = Mathf.Lerp(minJumpForce * verticalJumpMultiplier, 
                                          maxJumpForce * verticalJumpMultiplier, 

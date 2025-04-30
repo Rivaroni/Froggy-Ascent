@@ -28,6 +28,20 @@ public class PixelTransition : MonoBehaviour
     
     public string sceneToLoad = "YourSceneName";
     
+    [Header("Audio")]
+    public bool playSoundEffects = true;
+    public float minPitch = 0.8f;
+    public float maxPitch = 1.2f;
+    public float volumeMultiplier = 0.5f;
+    public bool usePositionalPitch = true;
+    
+    [Header("Audio Improvements")]
+    public float soundCooldown = 0.02f;
+    public int maxSimultaneousSounds = 2;
+    public float maxVolume = 0.3f;
+    private float lastSoundTime = 0f;
+    private int activeSounds = 0;
+    
     private RectTransform canvasRect;
     private GameObject[,] grid;
     private bool isTransitioning = false;
@@ -60,12 +74,9 @@ public class PixelTransition : MonoBehaviour
                 rectTransform.sizeDelta = Vector2.zero;
                 rectTransform.anchoredPosition = Vector2.zero;
             }
-            
-            Debug.Log("PixelTransition singleton initialized");
         }
         else
         {
-           // Debug.Log("Destroying duplicate PixelTransition");
             Destroy(gameObject);
         }
     }
@@ -74,11 +85,9 @@ public class PixelTransition : MonoBehaviour
     {
         if (isTransitioning)
         {
-           // Debug.Log("PixelTransition: Already transitioning, ignoring request to " + sceneName);
             return;
         }
         
-//        Debug.Log("PixelTransition: Transitioning to scene: " + sceneName);
         sceneToLoad = sceneName;
         StartTransition();
     }
@@ -113,11 +122,9 @@ public class PixelTransition : MonoBehaviour
     {
         if (isTransitioning)
         {
-            //Debug.Log("PixelTransition: Already transitioning, ignoring request");
             return;
         }
         
-       // Debug.Log("PixelTransition: Starting transition to scene: " + sceneToLoad);
         isTransitioning = true;
         
         ClearGrid();
@@ -127,7 +134,6 @@ public class PixelTransition : MonoBehaviour
                 StartCoroutine(LoadSceneAsync(() => {
                     StartCoroutine(ShrinkPixels(() => {
                         isTransitioning = false;
-                        //Debug.Log("PixelTransition: Transition complete");
                     }));
                 }));
             }));
@@ -161,8 +167,6 @@ public class PixelTransition : MonoBehaviour
 
         float startX = -width / 2f + cellWidth / 2f;
         float startY = -height / 2f + cellHeight / 2f;
-        
-        //Debug.Log($"PixelTransition: Creating grid with dimensions {columns}x{rows}");
 
         for (int y = 0; y < rows; y++)
         {
@@ -204,7 +208,6 @@ public class PixelTransition : MonoBehaviour
         }
 
         int maxDistance = rows + columns - 2;
-       // Debug.Log("PixelTransition: Starting fill animation");
 
         for (int dist = 0; dist <= maxDistance; dist++)
         {
@@ -222,6 +225,27 @@ public class PixelTransition : MonoBehaviour
                         float randomDuration = scaleDuration * (1f + Random.Range(-timingVariation, timingVariation));
                         pixel.transform.DOScale(Vector3.one, randomDuration)
                             .SetEase(pixelEase);
+                        
+                        if (playSoundEffects && AudioManager.Instance != null)
+                        {
+                            if (Time.time - lastSoundTime > soundCooldown && 
+                                activeSounds < maxSimultaneousSounds && 
+                                (dist % 5 == 0 || dist == 0 || dist == maxDistance))
+                            {
+                                float pitch = usePositionalPitch ? 
+                                    Mathf.Lerp(minPitch, maxPitch, (float)dist / maxDistance) : 
+                                    Random.Range(minPitch, maxPitch);
+                                    
+                                float volume = maxVolume * Random.Range(0.6f, 1.0f);
+                                
+                                lastSoundTime = Time.time;
+                                activeSounds++;
+                                
+                                AudioManager.Instance.PlaySFXPitch("pixelBlock", volume, pitch, pitch);
+                                
+                                StartCoroutine(ReduceActiveSoundsAfterDelay(0.15f));
+                            }
+                        }
                     }
                 }
             }
@@ -230,7 +254,6 @@ public class PixelTransition : MonoBehaviour
         }
         
         yield return new WaitForSeconds(0.2f);
-       // Debug.Log("PixelTransition: Fill animation complete");
         onComplete?.Invoke();
     }
     
@@ -241,8 +264,11 @@ public class PixelTransition : MonoBehaviour
             onComplete?.Invoke();
             yield break;
         }
-        
-      //  Debug.Log("PixelTransition: Starting wave effect");
+
+        if (playSoundEffects && AudioManager.Instance != null)
+        {
+            AudioManager.Instance.PlaySFX("swipeLoad", 0.2f);
+        }
         
         Color[,] originalColors = new Color[rows, columns];
         for (int y = 0; y < rows; y++)
@@ -306,13 +332,11 @@ public class PixelTransition : MonoBehaviour
         }
         
         yield return new WaitForSeconds(0.1f);
-        //Debug.Log("PixelTransition: Wave effect complete");
         onComplete?.Invoke();
     }
     
     IEnumerator LoadSceneAsync(System.Action onComplete)
     {
-       // Debug.Log("PixelTransition: Loading scene: " + sceneToLoad);
         AsyncOperation asyncLoad = SceneManager.LoadSceneAsync(sceneToLoad);
         
         asyncLoad.allowSceneActivation = false;
@@ -326,7 +350,6 @@ public class PixelTransition : MonoBehaviour
         
         yield return null;
         
-        //Debug.Log("PixelTransition: Scene loaded successfully");
         onComplete?.Invoke();
     }
     
@@ -335,7 +358,6 @@ public class PixelTransition : MonoBehaviour
         yield return new WaitForSeconds(0.2f);
         
         int maxDistance = rows + columns - 2;
-       // Debug.Log("PixelTransition: Starting reverse animation");
 
         for (int dist = 0; dist <= maxDistance; dist++)
         {
@@ -357,6 +379,27 @@ public class PixelTransition : MonoBehaviour
                                 .SetEase(reverseEase)
                                 .SetDelay(delayFactor)
                                 .OnComplete(() => pixel.SetActive(false));
+                            
+                            if (playSoundEffects && AudioManager.Instance != null)
+                            {
+                                if (Time.time - lastSoundTime > soundCooldown && 
+                                    activeSounds < maxSimultaneousSounds && 
+                                    (dist % 5 == 0 || dist == 0 || dist == maxDistance))
+                                {
+                                    float pitch = usePositionalPitch ? 
+                                        Mathf.Lerp(maxPitch, minPitch, (float)dist / maxDistance) : 
+                                        Random.Range(minPitch, maxPitch);
+                                        
+                                    float volume = maxVolume * Random.Range(0.6f, 1.0f);
+                                    
+                                    lastSoundTime = Time.time;
+                                    activeSounds++;
+                                    
+                                    AudioManager.Instance.PlaySFXPitch("pixelBlock", volume, pitch, pitch);
+                                    
+                                    StartCoroutine(ReduceActiveSoundsAfterDelay(0.15f));
+                                }
+                            }
                         }
                     }
                 }
@@ -366,10 +409,16 @@ public class PixelTransition : MonoBehaviour
         }
 
         yield return new WaitForSeconds(scaleDuration);
-        //Debug.Log("PixelTransition: Reverse animation complete, cleaning up");
         
         ClearGrid();
         onComplete?.Invoke();
+    }
+    
+    private IEnumerator ReduceActiveSoundsAfterDelay(float delay)
+    {
+        yield return new WaitForSeconds(delay);
+        activeSounds--;
+        activeSounds = Mathf.Max(0, activeSounds);
     }
     
     public bool IsTransitioning()
