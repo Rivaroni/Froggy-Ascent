@@ -81,6 +81,9 @@ public class MenuSelectionManager : MonoBehaviour
     private Dictionary<string, Tween> activeTweens = new Dictionary<string, Tween>();
     private bool isInitialized = false;
 
+    private float scrollVolume = 0.4f;
+    private float confirmVolume = 0.6f;
+
     void Awake()
     {
         StoreOriginalTransforms();
@@ -307,6 +310,9 @@ public class MenuSelectionManager : MonoBehaviour
 
         UpdateSelection();
 
+        AudioManager.Instance.PlaySFXPitch("scroll", scrollVolume, 0.9f,1.1f);
+
+
         navigationResetCoroutine = StartCoroutine(ResetNavigationFlag());
     }
 
@@ -341,6 +347,8 @@ public class MenuSelectionManager : MonoBehaviour
 
         UpdateSelection();
 
+        AudioManager.Instance.PlaySFXPitch("scroll", scrollVolume, 0.9f,1.1f);
+
         navigationResetCoroutine = StartCoroutine(ResetNavigationFlag());
     }
 
@@ -354,8 +362,7 @@ public class MenuSelectionManager : MonoBehaviour
         if (enableLogging)
             Debug.Log("SelectCurrentItem called, current index: " + currentGroup.currentSelectedIndex);
 
-        if (confirmSound != null)
-            confirmSound.Play();
+        AudioManager.Instance.PlaySFXPitch("selected",confirmVolume, 0.9f,1.1f);
 
         string selectedItemName = currentGroup.menuButtons[currentGroup.currentSelectedIndex].menuItem.name;
         Debug.Log("Selected: " + selectedItemName);

@@ -21132,7 +21132,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 6233756783538569496, guid: 5d52004e266bc40eb924c2b6e294e6d6, type: 3}
       propertyPath: sfxClips.Array.size
-      value: 7
+      value: 11
       objectReference: {fileID: 0}
     - target: {fileID: 6233756783538569496, guid: 5d52004e266bc40eb924c2b6e294e6d6, type: 3}
       propertyPath: sfxClips.Array.data[2]
@@ -21154,6 +21154,22 @@ PrefabInstance:
       propertyPath: sfxClips.Array.data[6]
       value: 
       objectReference: {fileID: 8300000, guid: 240e4b2f2421c4065bc1ad4c4179dee7, type: 3}
+    - target: {fileID: 6233756783538569496, guid: 5d52004e266bc40eb924c2b6e294e6d6, type: 3}
+      propertyPath: sfxClips.Array.data[7]
+      value: 
+      objectReference: {fileID: 8300000, guid: 5be3a95b1565f4ed78b152b571133d24, type: 3}
+    - target: {fileID: 6233756783538569496, guid: 5d52004e266bc40eb924c2b6e294e6d6, type: 3}
+      propertyPath: sfxClips.Array.data[8]
+      value: 
+      objectReference: {fileID: 8300000, guid: 2c90fdf712f574f2780a9de888a1b69f, type: 3}
+    - target: {fileID: 6233756783538569496, guid: 5d52004e266bc40eb924c2b6e294e6d6, type: 3}
+      propertyPath: sfxClips.Array.data[9]
+      value: 
+      objectReference: {fileID: 8300000, guid: 02a90bcc1c69c492b9134fb06a0b969c, type: 3}
+    - target: {fileID: 6233756783538569496, guid: 5d52004e266bc40eb924c2b6e294e6d6, type: 3}
+      propertyPath: sfxClips.Array.data[10]
+      value: 
+      objectReference: {fileID: 8300000, guid: f16175899d7aa4ebb824caca026a3d89, type: 3}
     - target: {fileID: 6825243317088819750, guid: 5d52004e266bc40eb924c2b6e294e6d6, type: 3}
       propertyPath: m_Name
       value: AudioManager
