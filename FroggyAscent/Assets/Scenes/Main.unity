@@ -78886,14 +78886,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   rayLength: 1.3
   numberOfRays: 11
-  raySpread: 1.02
-  groundDetectionRadius: 0.055
+  raySpread: 1.05
+  groundDetectionRadius: 0.05
   groundLayer:
     serializedVersion: 2
     m_Bits: 64
   groundCheckPoint: {fileID: 78210141}
-  groundCheckBoxSize: {x: 0.98, y: 0.14}
-  groundCheckBoxOffset: {x: -0.01, y: -0.49}
+  groundCheckBoxSize: {x: 0.91, y: 0.14}
+  groundCheckBoxOffset: {x: 0, y: -0.49}
   wallCheckDistance: 0
   wallRayCount: 0
   wallRaySpacing: 0.65

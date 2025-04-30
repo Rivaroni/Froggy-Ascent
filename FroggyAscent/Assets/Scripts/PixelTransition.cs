@@ -267,7 +267,7 @@ public class PixelTransition : MonoBehaviour
 
         if (playSoundEffects && AudioManager.Instance != null)
         {
-            AudioManager.Instance.PlaySFX("swipeLoad", 0.2f);
+            AudioManager.Instance.PlaySFX("swipeLoad", 0.1f);
         }
         
         Color[,] originalColors = new Color[rows, columns];

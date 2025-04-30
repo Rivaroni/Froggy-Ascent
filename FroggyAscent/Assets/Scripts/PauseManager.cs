@@ -16,6 +16,7 @@ public class PauseManager : MonoBehaviour
     [SerializeField] private PlayerInputController playerInputController;
     
     private bool modeButtonWasActive = false;
+    private float pauseVolume = 0.5f;
 
     void Start()
     {
@@ -36,7 +37,7 @@ public class PauseManager : MonoBehaviour
         if (pauseMenu != null)
             pauseMenu.SetActive(true);
 
-        AudioManager.Instance.PlaySFXPitch("pause",0.8f,1.2f,1.3f);
+        AudioManager.Instance.PlaySFXPitch("pause",pauseVolume,1.2f,1.3f);
 
         if (menuManager != null)
         {
@@ -64,7 +65,7 @@ public class PauseManager : MonoBehaviour
         if (pauseMenu != null)
             pauseMenu.SetActive(false);
 
-        AudioManager.Instance.PlaySFXPitch("pause",0.8f,0.7f,0.8f);
+        AudioManager.Instance.PlaySFXPitch("pause",pauseVolume,0.7f,0.8f);
 
         if (menuManager != null)
         {

@@ -81,8 +81,8 @@ public class MenuSelectionManager : MonoBehaviour
     private Dictionary<string, Tween> activeTweens = new Dictionary<string, Tween>();
     private bool isInitialized = false;
 
-    private float scrollVolume = 0.4f;
-    private float confirmVolume = 0.6f;
+    private float scrollVolume = 0.2f;
+    private float confirmVolume = 0.3f;
 
     void Awake()
     {
