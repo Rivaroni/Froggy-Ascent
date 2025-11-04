@@ -24,7 +24,7 @@ public class PlayerMovementController : MonoBehaviour
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
-        animationController = GetComponent<PlayerAnimationController>();
+        animationController = FindObjectOfType<PlayerAnimationController>();
     }
 
     private void Start()

@@ -57,7 +57,7 @@ public class PlayerCollisionController : MonoBehaviour
     {
         playerCollider = GetComponent<Collider2D>();
         rb = GetComponent<Rigidbody2D>();
-        animationController = GetComponent<PlayerAnimationController>();
+        animationController = FindObjectOfType<PlayerAnimationController>();
         jumpController = GetComponent<PlayerJumpController>();
         movementController = GetComponent<PlayerMovementController>();
         icePhysicsController = GetComponent<PlayerIcePhysicsController>();

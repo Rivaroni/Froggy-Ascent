@@ -38,7 +38,7 @@ public class PlayerJumpController : MonoBehaviour
     {
         rb = GetComponent<Rigidbody2D>();
         movementController = GetComponent<PlayerMovementController>();
-        animationController = GetComponent<PlayerAnimationController>();
+        animationController = FindObjectOfType<PlayerAnimationController>();
         collisionController = GetComponent<PlayerCollisionController>();
         jumpUIController = GetComponent<PlayerJumpUIController>();
         icePhysicsController = GetComponent<PlayerIcePhysicsController>();

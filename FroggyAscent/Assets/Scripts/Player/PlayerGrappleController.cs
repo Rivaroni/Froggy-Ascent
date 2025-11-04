@@ -63,7 +63,7 @@ public class PlayerGrappleController : MonoBehaviour
 
         movementController = GetComponent<PlayerMovementController>();
         rb = GetComponent<Rigidbody2D>();
-        animationController = GetComponent<PlayerAnimationController>();
+        animationController = FindObjectOfType<PlayerAnimationController>();
         collisionController = GetComponent<PlayerCollisionController>();
 
         if (firePointSprite == null && grapplingGun != null && grapplingGun.firePoint != null)
