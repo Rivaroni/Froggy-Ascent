@@ -37173,8 +37173,8 @@ MonoBehaviour:
   hitShakeCount: 15
   hitShakeStrength: 0.15
   chargeSquashMin: {x: 0.92, y: 1.08}
-  chargeSquashMax: {x: 0.7, y: 1}
-  chargePulseDuration: 0.4
+  chargeSquashMax: {x: 0.8, y: 0.95}
+  chargePulseDuration: 0.5
   chargePulseEase: 31
   tongueShootStretch: {x: 0.9, y: 1.15}
   tongueShootDuration: 0.1
