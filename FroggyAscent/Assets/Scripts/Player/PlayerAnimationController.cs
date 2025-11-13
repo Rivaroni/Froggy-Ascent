@@ -17,9 +17,13 @@ public class PlayerAnimationController : MonoBehaviour
     
     [Header("Squash & Stretch Settings")]
     [SerializeField] private Transform spriteTransform;
-    [SerializeField] private SpriteRenderer spriteRenderer; // ADD THIS LINE
+    [SerializeField] private SpriteRenderer spriteRenderer;
     
     [Header("Landing Animation")]
+    [Header("Landing Animation")]
+    [SerializeField] private GameObject landingDustPrefab;
+    [SerializeField] private Transform landingSpawnPoint;
+    private GameObject landingDustInstance;
     [SerializeField] private Vector2 landingSquash = new Vector2(1.3f, 0.7f);
     [SerializeField] private float landingSquashDuration = 0.1f;
     [SerializeField] private float landingRecoverDuration = 0.2f;
@@ -90,6 +94,12 @@ public class PlayerAnimationController : MonoBehaviour
         if (spriteRenderer != null)
         {
             originalColor = spriteRenderer.color;
+        }
+
+        if (landingDustPrefab != null)
+        {
+            landingDustInstance = Instantiate(landingDustPrefab);
+            landingDustInstance.SetActive(false);
         }
         
         originalScale = spriteTransform.localScale;
@@ -238,10 +248,21 @@ public class PlayerAnimationController : MonoBehaviour
     
     private void PlayLandingAnimation()
     {
+
+        if (landingDustInstance != null && landingSpawnPoint != null)
+        {
+            LandingDustAnimation dust = landingDustInstance.GetComponent<LandingDustAnimation>();
+            if (dust != null)
+            {
+                bool shouldFlip = transform.localScale.x < 0;
+                dust.PlayAt(landingSpawnPoint.position, shouldFlip);
+            }
+        }
+
         KillAllTweens();
         
         currentSequence = DOTween.Sequence();
-        
+
         // Squash on impact
         currentSequence.Append(
             spriteTransform.DOScale(

@@ -15691,7 +15691,7 @@ Transform:
   m_GameObject: {fileID: 519420028}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 26.5, z: 0}
+  m_LocalPosition: {x: 0, y: -8.5, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -37150,6 +37150,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   spriteTransform: {fileID: 810180570}
   spriteRenderer: {fileID: 0}
+  landingDustPrefab: {fileID: 1203310634624803230, guid: 7b2cbc0f566f343eca8ed795620bd456, type: 3}
+  landingSpawnPoint: {fileID: 1860851363}
   landingSquash: {x: 1.3, y: 0.7}
   landingSquashDuration: 0.1
   landingRecoverDuration: 0.2
@@ -73976,6 +73978,37 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1855151067}
   m_CullTransparentMesh: 1
+--- !u!1 &1860851362
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1860851363}
+  m_Layer: 8
+  m_Name: LandingDustSpawn
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1860851363
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1860851362}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0.06, y: 0.01, z: 0}
+  m_LocalScale: {x: 9.5, y: 9.5, z: 9.5}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1944464473}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1874340870
 GameObject:
   m_ObjectHideFlags: 0
@@ -79145,6 +79178,7 @@ Transform:
   - {fileID: 455084275}
   - {fileID: 2029974938}
   - {fileID: 810180570}
+  - {fileID: 1860851363}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1944464479
@@ -85442,7 +85476,7 @@ Transform:
   m_GameObject: {fileID: 2093580112}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 26.5, z: 0}
+  m_LocalPosition: {x: 0, y: -8.5, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
