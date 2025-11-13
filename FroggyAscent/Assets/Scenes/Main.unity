@@ -37148,35 +37148,36 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 442cdf2e8e41843ef9182b9ee13198bf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  enableSquashAndStretch: 1
   spriteTransform: {fileID: 810180570}
-  spriteRenderer: {fileID: 0}
+  spriteRenderer: {fileID: 810180573}
   landingDustPrefab: {fileID: 1203310634624803230, guid: 7b2cbc0f566f343eca8ed795620bd456, type: 3}
   landingSpawnPoint: {fileID: 1860851363}
-  landingSquash: {x: 1.3, y: 0.7}
-  landingSquashDuration: 0.1
+  landingSquash: {x: 2, y: 0.7}
+  landingSquashDuration: 0.07
   landingRecoverDuration: 0.2
   landingSquashEase: 6
   landingRecoverEase: 27
-  jumpStartSquash: {x: 0.8, y: 1.2}
-  jumpStartSquashDuration: 0.15
-  jumpStartRecoverDuration: 0.1
+  jumpStartSquash: {x: 0.75, y: 1.2}
+  jumpStartSquashDuration: 0.85
+  jumpStartRecoverDuration: 0.2
   jumpStartSquashEase: 5
-  jumpLaunchStretch: {x: 0.7, y: 1.4}
-  jumpLaunchStretchDuration: 0.1
-  jumpLaunchRecoverDuration: 0.3
+  jumpLaunchStretch: {x: 0.6, y: 1.5}
+  jumpLaunchStretchDuration: 0.2
+  jumpLaunchRecoverDuration: 0.5
   jumpLaunchEase: 6
   enableWalkingBounce: 1
   walkBounceScale: {x: 1.05, y: 0.95}
   walkBounceDuration: 0.15
   walkBounceEase: 4
-  hitSquash: {x: 0.3, y: 1.5}
-  hitSquashDuration: 0.06
-  hitRecoverDuration: 0.3
+  hitSquash: {x: 0.4, y: 1.3}
+  hitSquashDuration: 0.1
+  hitRecoverDuration: 0.5
   hitShakeCount: 15
   hitShakeStrength: 0.15
   chargeSquashMin: {x: 0.92, y: 1.08}
   chargeSquashMax: {x: 0.8, y: 0.95}
-  chargePulseDuration: 0.5
+  chargePulseDuration: 9999
   chargePulseEase: 31
   tongueShootStretch: {x: 0.9, y: 1.15}
   tongueShootDuration: 0.1

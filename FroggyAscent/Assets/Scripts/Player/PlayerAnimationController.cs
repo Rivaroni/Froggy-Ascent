@@ -16,10 +16,10 @@ public class PlayerAnimationController : MonoBehaviour
     public static readonly string ANIM_TONGUE = "Tongue";
     
     [Header("Squash & Stretch Settings")]
+    [SerializeField] private bool enableSquashAndStretch = true;
     [SerializeField] private Transform spriteTransform;
     [SerializeField] private SpriteRenderer spriteRenderer;
     
-    [Header("Landing Animation")]
     [Header("Landing Animation")]
     [SerializeField] private GameObject landingDustPrefab;
     [SerializeField] private Transform landingSpawnPoint;
@@ -127,7 +127,7 @@ public class PlayerAnimationController : MonoBehaviour
         {
             PlayLandingAnimation();
             
-            // ADD THIS LINE - Reset hit animation when landing
+            // Reset hit animation when landing
             animator.SetBool(ANIM_HIT, false);
         }
         
@@ -153,7 +153,6 @@ public class PlayerAnimationController : MonoBehaviour
         {
             animator.SetBool(ANIM_HIT, false);
         }
-        
     }
 
     public void SetTongueUp(bool isTongueUp)
@@ -214,6 +213,8 @@ public class PlayerAnimationController : MonoBehaviour
     
     public void UpdateChargeAnimation(float chargePercent)
     {
+        if (!enableSquashAndStretch) return;
+        
         // Optionally scale the squash based on charge amount
         // This is called externally if you want dynamic charge feedback
         float t = Mathf.Clamp01(chargePercent);
@@ -248,7 +249,6 @@ public class PlayerAnimationController : MonoBehaviour
     
     private void PlayLandingAnimation()
     {
-
         if (landingDustInstance != null && landingSpawnPoint != null)
         {
             LandingDustAnimation dust = landingDustInstance.GetComponent<LandingDustAnimation>();
@@ -258,6 +258,8 @@ public class PlayerAnimationController : MonoBehaviour
                 dust.PlayAt(landingSpawnPoint.position, shouldFlip);
             }
         }
+
+        if (!enableSquashAndStretch) return;
 
         KillAllTweens();
         
@@ -280,6 +282,8 @@ public class PlayerAnimationController : MonoBehaviour
     
     private void PlayJumpStartAnimation()
     {
+        if (!enableSquashAndStretch) return;
+        
         KillAllTweens();
         
         currentSequence = DOTween.Sequence();
@@ -298,6 +302,8 @@ public class PlayerAnimationController : MonoBehaviour
     
     private void PlayJumpLaunchAnimation()
     {
+        if (!enableSquashAndStretch) return;
+        
         KillAllTweens();
         
         currentSequence = DOTween.Sequence();
@@ -319,6 +325,8 @@ public class PlayerAnimationController : MonoBehaviour
     
     private void PlayChargePulseAnimation()
     {
+        if (!enableSquashAndStretch) return;
+        
         KillAllTweens();
         
         // Pulsing animation while charging
@@ -343,6 +351,8 @@ public class PlayerAnimationController : MonoBehaviour
     
     private void PlayCancelChargeAnimation()
     {
+        if (!enableSquashAndStretch) return;
+        
         KillAllTweens();
         
         // Quick snap back to normal
@@ -351,6 +361,8 @@ public class PlayerAnimationController : MonoBehaviour
     
     private void PlayHitAnimation()
     {
+        if (!enableSquashAndStretch) return;
+        
         KillAllTweens();
         
         currentSequence = DOTween.Sequence();
@@ -388,6 +400,8 @@ public class PlayerAnimationController : MonoBehaviour
     
     private void PlayTongueShootAnimation()
     {
+        if (!enableSquashAndStretch) return;
+        
         // Quick stretch when shooting tongue
         KillAllTweens();
         
@@ -408,6 +422,8 @@ public class PlayerAnimationController : MonoBehaviour
     
     private void StartWalkingBounce()
     {
+        if (!enableSquashAndStretch) return;
+        
         walkBounceTween?.Kill();
         
         // Subtle bounce while walking
@@ -420,6 +436,8 @@ public class PlayerAnimationController : MonoBehaviour
     
     private void StopWalkingBounce()
     {
+        if (!enableSquashAndStretch) return;
+        
         walkBounceTween?.Kill();
         spriteTransform.DOScale(originalScale, 0.1f);
     }
